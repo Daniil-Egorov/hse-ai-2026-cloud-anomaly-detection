@@ -22,14 +22,19 @@ from drain3.template_miner_config import TemplateMinerConfig
 
 SOURCE_URL = "https://zenodo.org/records/8196385/files/HDFS_v1.zip?download=1"
 SOURCE_MD5 = "76a24b4d9a6164d543fb275f89773260"
+SEED = 42
+TRAIN_SIZE = 0.8
 SPLIT_SPEC = {
-    "status": "proposed_for_team_approval",
-    "algorithm": "SHA-256",
-    "input": "exact block_id string encoded as UTF-8; no salt, newline or spaces",
-    "integer": "entire 32-byte digest interpreted as unsigned big-endian integer",
-    "bucket": "integer % 10000",
-    "train": "bucket < 8000",
-    "test": "bucket >= 8000",
+    "status": "provided_by_user",
+    "algorithm": "pd.util.hash_pandas_object(BlockId + f'|{SEED}')",
+    "seed": SEED,
+    "train_size": TRAIN_SIZE,
+    "hash_index": True,
+    "rank": "groupby(Label).rank(method='first', pct=True)",
+    "train": "split_rank <= TRAIN_SIZE",
+    "test": "split_rank > TRAIN_SIZE",
+    "input_order": "original anomaly_label.csv row order and RangeIndex; no reset, shuffle or sort",
+    "reproducibility": "same full label table, index, tie order, seed and pandas version",
 }
 BLOCK = re.compile(r"blk_-?\d+")
 HEADER = re.compile(r"^(\d{6})\s+(\d{6})\s+\d+\s+\w+\s+[^:]+:\s?(.*)$")
@@ -56,14 +61,24 @@ def digest_file(path, algorithm="sha256"):
     return h.hexdigest()
 
 
-def hash_bucket(block_id: str) -> int:
-    if BLOCK.fullmatch(block_id) is None:
-        raise ValueError(f"Invalid canonical block_id: {block_id!r}")
-    return int.from_bytes(hashlib.sha256(block_id.encode("utf-8")).digest(), "big") % 10000
+def make_split_assignments(labels):
+    """Apply the team's exact pandas hash + within-class percentile rank contract.
 
-
-def split_for(block_id: str) -> str:
-    return "train" if hash_bucket(block_id) < 8000 else "test"
+    hash_pandas_object includes the Series index by default. Keep the original
+    index and row order: ranks with method='first' also use row order on ties.
+    Singleton classes go entirely to test at TRAIN_SIZE=0.8, as in the supplied code.
+    """
+    if not labels.index.is_unique or labels.block_id.duplicated().any():
+        raise ValueError("Split requires unique label index and block ids")
+    if labels[["block_id", "original_label"]].isna().any().any():
+        raise ValueError("Split requires complete block ids and labels")
+    split_hash = pd.util.hash_pandas_object(labels["block_id"] + f"|{SEED}")
+    split_rank = split_hash.groupby(labels["original_label"]).rank(method="first", pct=True)
+    train_mask = split_rank <= TRAIN_SIZE
+    result = labels.assign(label_row_index=labels.index, split_hash=split_hash, split_rank=split_rank)
+    result["split"] = "test"
+    result.loc[train_mask, "split"] = "train"
+    return result
 
 
 def ensure_source(root: Path):
@@ -174,7 +189,8 @@ EVENT_SCHEMA = pa.schema([("line_id", pa.int64()), ("event_id", pa.string()),
                           ("text", pa.string()), ("block_id", pa.string())])
 SEQ_SCHEMA = pa.schema([("block_id", pa.string()), ("event_ids", pa.list_(pa.string())),
                         ("n_events", pa.int32()), ("label", pa.int8()),
-                        ("hash_bucket", pa.int16()), ("split", pa.string())])
+                        ("split_hash", pa.uint64()), ("split_rank", pa.float64()),
+                        ("split", pa.string())])
 
 
 def parse_events(log_path, miner, templates, labels, output):
@@ -234,9 +250,14 @@ def parse_events(log_path, miner, templates, labels, output):
     return sequences, vocab, dict(counts)
 
 
-def export_sequences(sequences, vocab, labels, split_map, output):
+def export_sequences(sequences, vocab, labels, split_assignments, output):
     """Attach official labels by block key; write all/train/test without truncation."""
     output = Path(output)
+    assignments = split_assignments.set_index("block_id")
+    if not assignments.index.is_unique or set(assignments.index) != set(labels.block_id):
+        raise ValueError("Split assignments must cover every labeled block exactly once")
+    # Look up by block key without recomputing hashes from a reordered index.
+    split_info = assignments[["split_hash", "split_rank", "split"]].to_dict(orient="index")
     summary = Counter()
     unk_counts = Counter()
     event_counts = Counter()
@@ -246,9 +267,11 @@ def export_sequences(sequences, vocab, labels, split_map, output):
     try:
         for block, label in labels[["block_id", "label"]].itertuples(index=False, name=None):
             events = [vocab[i] for i in sequences[block]]
-            split = split_map[block]
+            info = split_info[block]
+            split = info["split"]
             row = {"block_id": block, "event_ids": events, "n_events": len(events),
-                   "label": int(label), "hash_bucket": hash_bucket(block), "split": split}
+                   "label": int(label), "split_hash": int(info["split_hash"]),
+                   "split_rank": info["split_rank"], "split": split}
             summary[(split, int(label))] += 1
             unk_counts[split] += events.count("UNK")
             event_counts[split] += len(events)
@@ -272,8 +295,7 @@ def export_sequences(sequences, vocab, labels, split_map, output):
                        "unknown_rate": unk_counts[split] / event_counts[split]})
     stats = pd.DataFrame(result)
     stats.to_csv(output / "split_summary.csv", index=False)
-    labels.assign(hash_bucket=labels.block_id.map(hash_bucket), split=labels.block_id.map(split_map)).to_parquet(
-        output / "split_assignments.parquet", index=False)
+    split_assignments.to_parquet(output / "split_assignments.parquet", index=False)
     return stats
 
 
