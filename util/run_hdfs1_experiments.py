@@ -1,12 +1,14 @@
 """Execute HDFS feature/model notebooks in order and save their outputs."""
 from pathlib import Path
+import subprocess
 import sys
 
 import nbformat
 from nbclient import NotebookClient
 
-NOTEBOOKS = ["hdfs1_02_features.ipynb", "hdfs1_03_baselines.ipynb",
-             "hdfs1_04_trees.ipynb", "hdfs1_05_evaluation.ipynb"]
+NOTEBOOKS = ["02_features.ipynb", "03_baselines.ipynb",
+             "04_trees.ipynb", "05_evaluation.ipynb", "00_overview.ipynb"]
+ALIASES = {f"hdfs1_{name}": name for name in NOTEBOOKS if not name.startswith("00")}
 
 
 class ProgressClient(NotebookClient):
@@ -22,9 +24,10 @@ class ProgressClient(NotebookClient):
 def main(names=None):
     root = Path(__file__).resolve().parents[1]
     for name in names or NOTEBOOKS:
+        name = ALIASES.get(name, name)
         if name not in NOTEBOOKS:
             raise ValueError(f"Choose from {NOTEBOOKS}")
-        path = root / "notebooks" / name
+        path = root / "notebooks/ml/wtislve" / name
         notebook = nbformat.read(path, 4)
         print(f"Executing {name}", flush=True)
 
@@ -39,6 +42,8 @@ def main(names=None):
         finally:
             nbformat.write(notebook, path)
         print(f"Saved {name}", flush=True)
+        if name == "05_evaluation.ipynb":
+            subprocess.run([sys.executable, "-m", "util.ml_metrics"], cwd=root, check=True)
 
 
 if __name__ == "__main__":

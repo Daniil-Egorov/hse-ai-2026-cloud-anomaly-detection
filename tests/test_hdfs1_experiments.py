@@ -11,13 +11,33 @@ import pandas as pd
 from scipy import sparse
 
 from util.hdfs1_experiments import (
-    BM25Transformer, best_f1_threshold, build_feature_set, development_partition,
-    documents, feature_transformer, make_model, metric_row, run_search,
+    BM25Transformer, best_f1_threshold, best_fbeta_threshold, build_feature_set, development_partition,
+    documents, feature_transformer, make_model, metric_row, run_search, restore_model_params,
 )
 from util.hdfs1_error_analysis import matching_training_labels
 
 
 class FeatureTests(unittest.TestCase):
+    def test_class_weights_round_trip_through_json(self):
+        params = {'model__C': 10, 'model__class_weight': {0: 1, 1: 10}}
+        saved = json.loads(json.dumps(params))
+        restored = restore_model_params(saved)
+        self.assertEqual(restored, params)
+        X = sparse.csr_matrix([[1., 0.], [0., 1.]] * 10)
+        make_model('logreg').set_params(**restored).fit(X, [0, 1] * 10)
+
+    def test_f2_threshold_prioritizes_recall_and_metric_matches_formula(self):
+        y = np.array([1, 1, 0, 0, 0, 0, 0, 1, 1])
+        scores = np.array([.9, .8, .75, .7, .65, .6, .55, .5, .4])
+        self.assertEqual(best_f1_threshold(y, scores), .8)
+        self.assertEqual(best_fbeta_threshold(y, scores, beta=2), .4)
+        result = metric_row(y, scores, .4, beta=2)
+        self.assertAlmostEqual(result['fbeta'], .8)
+        self.assertEqual(result['beta'], 2)
+        self.assertEqual(result['recall'], 1.)
+        with self.assertRaises(ValueError):
+            best_fbeta_threshold(y, scores, beta=-1)
+
     def test_error_context_separates_ambiguity_from_unseen_vectors(self):
         X = sparse.csr_matrix([[1., 0.], [1., 0.], [0., 2.]])
         validation = sparse.csr_matrix([[1., 0.], [0., 2.], [3., 0.]])
@@ -110,6 +130,8 @@ class FeatureTests(unittest.TestCase):
             predictions = pd.read_parquet(out / "validation_predictions.parquet")
             self.assertEqual(predictions.block_id.tolist(), val.block_id.tolist())
             self.assertEqual(result["average_precision"], 1.)
+            self.assertEqual(result["selection_metric"], "fbeta")
+            self.assertEqual(result["beta"], 2)
             self.assertFalse((Path(directory) / "data/hdfs1/processed/test.parquet").exists())
 
 

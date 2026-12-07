@@ -22,8 +22,8 @@ from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     auc, average_precision_score, balanced_accuracy_score, brier_score_loss,
-    confusion_matrix, f1_score, matthews_corrcoef, precision_recall_curve,
-    precision_score, recall_score, roc_auc_score, roc_curve,
+    confusion_matrix, f1_score, fbeta_score, make_scorer, matthews_corrcoef,
+    precision_recall_curve, precision_score, recall_score, roc_auc_score, roc_curve,
 )
 from sklearn.model_selection import GridSearchCV, PredefinedSplit, train_test_split
 from sklearn.pipeline import Pipeline
@@ -39,6 +39,7 @@ from util.hdfs1_pipeline import (
 SEED = 42
 VALIDATION_SIZE = 0.2
 N_THREADS = 4
+BETA = 2.0
 FEATURES = ("counts", "counts_bigrams", "bm25")
 MODELS = ("logreg", "tree", "lightgbm")
 
@@ -237,20 +238,39 @@ def make_model(kind):
     raise ValueError(kind)
 
 
-def best_f1_threshold(y, scores):
+def restore_model_params(params):
+    """JSON object keys are strings; sklearn needs integer class labels."""
+    params = dict(params)
+    weights = params.get("model__class_weight")
+    if isinstance(weights, dict):
+        params["model__class_weight"] = {int(label): value for label, value in weights.items()}
+    return params
+
+
+def best_fbeta_threshold(y, scores, beta=BETA):
+    if beta <= 0:
+        raise ValueError("beta must be positive")
     precision, recall, thresholds = precision_recall_curve(y, scores)
-    values = np.divide(2 * precision[:-1] * recall[:-1], precision[:-1] + recall[:-1],
-                       out=np.zeros_like(thresholds), where=(precision[:-1] + recall[:-1]) > 0)
+    denominator = beta ** 2 * precision[:-1] + recall[:-1]
+    values = np.divide((1 + beta ** 2) * precision[:-1] * recall[:-1], denominator,
+                       out=np.zeros_like(thresholds), where=denominator > 0)
     # In a tied optimum prefer the larger threshold (fewer positive predictions).
     return float(thresholds[np.flatnonzero(values == values.max())[-1]])
 
 
-def metric_row(y, scores, threshold=0.5):
+def best_f1_threshold(y, scores):
+    """Backward-compatible utility for reproducing historical F1 thresholds."""
+    return best_fbeta_threshold(y, scores, beta=1)
+
+
+def metric_row(y, scores, threshold=0.5, beta=BETA):
     y = np.asarray(y)
     prediction = np.asarray(scores) >= threshold
     precision, recall, _ = precision_recall_curve(y, scores)
     tn, fp, fn, tp = confusion_matrix(y, prediction, labels=[0, 1]).ravel()
     return {"average_precision": float(average_precision_score(y, scores)),
+            "beta": float(beta),
+            "fbeta": float(fbeta_score(y, prediction, beta=beta, zero_division=0)),
             "pr_auc_trapezoid": float(auc(recall, precision)),
             "roc_auc": float(roc_auc_score(y, scores)),
             "precision": float(precision_score(y, prediction, zero_division=0)),
@@ -281,9 +301,11 @@ def run_dummy(root):
 
 def run_search(root, kind, feature_set, param_grid):
     out = experiment_root(root) / "runs" / f"{kind}__{feature_set}"
-    signature = {"param_grid": param_grid, "feature_metadata_sha256":
+    signature = {"param_grid": param_grid, "beta": BETA, "selection_metric": "fbeta",
+                 "feature_metadata_sha256":
                  digest_file(experiment_root(root) / "features" / feature_set / "metadata.json"),
                  "experiment_code_sha256": digest_file(Path(__file__))}
+    signature = json.loads(json.dumps(signature))
     if (out / "result.json").exists():
         cached = read_json(out / "result.json")
         if cached.get("search_signature") == signature and all((out / f).exists() for f in
@@ -295,7 +317,8 @@ def run_search(root, kind, feature_set, param_grid):
     cv = PredefinedSplit(np.r_[np.full(len(y_fit), -1), np.zeros(len(y_val))].astype(int))
     X = sparse.vstack([X_fit, X_val], format="csr")
     y = np.r_[y_fit, y_val]
-    search = GridSearchCV(make_model(kind), param_grid, scoring="average_precision", cv=cv,
+    scorer = make_scorer(fbeta_score, beta=BETA, zero_division=0)
+    search = GridSearchCV(make_model(kind), param_grid, scoring=scorer, cv=cv,
                           refit=False, n_jobs=1, error_score="raise", return_train_score=True)
     start = time.perf_counter()
     print(f"Searching {kind} / {feature_set}", flush=True)
@@ -304,12 +327,13 @@ def run_search(root, kind, feature_set, param_grid):
         best = make_model(kind).set_params(**search.best_params_)
         best.fit(X_fit, y_fit)
         scores = best.predict_proba(X_val)[:, 1]
-    threshold = best_f1_threshold(y_val, scores)
+    threshold = best_fbeta_threshold(y_val, scores, beta=BETA)
     at_half = metric_row(y_val, scores, 0.5)
     result = {"model": kind, "feature_set": feature_set, "best_params": search.best_params_,
               "fit_seconds": round(time.perf_counter() - start, 3),
               "search_cv": "one fixed inner holdout via PredefinedSplit; refit=False",
-              "selection_metric": "average_precision", "f1_at_0_5": at_half["f1"],
+              "selection_metric": "fbeta", "fbeta_at_0_5": at_half["fbeta"],
+              "f1_at_0_5": at_half["f1"],
               "precision_at_0_5": at_half["precision"], "recall_at_0_5": at_half["recall"],
               "search_signature": signature,
               "experiment_code_sha256": signature["experiment_code_sha256"],
@@ -320,7 +344,7 @@ def run_search(root, kind, feature_set, param_grid):
     val_rows.assign(score=scores).to_parquet(out / "validation_predictions.parquet", index=False)
     joblib.dump(best, out / "model.joblib")
     write_json(out / "result.json", result)
-    print(f"Done: AP={result['average_precision']:.6f}; F1={result['f1']:.6f}; "
+    print(f"Done: F{BETA:g}={result['fbeta']:.6f}; Recall={result['recall']:.6f}; "
           f"{result['fit_seconds']:.1f}s", flush=True)
     return result
 
@@ -337,8 +361,8 @@ def all_results(root):
     table = pd.DataFrame(rows)
     table["_model_order"] = table.model.map({"logreg": 0, "tree": 1, "lightgbm": 2, "majority": 3})
     table["_feature_order"] = table.feature_set.map({"counts": 0, "bm25": 1, "counts_bigrams": 2, "none": 3})
-    return table.sort_values(["average_precision", "f1", "_model_order", "_feature_order"],
-                            ascending=[False, False, True, True]).drop(
+    return table.sort_values(["fbeta", "recall", "precision", "_model_order", "_feature_order"],
+                            ascending=[False, False, False, True, True]).drop(
                                 columns=["_model_order", "_feature_order"]).reset_index(drop=True)
 
 
@@ -357,8 +381,11 @@ def freeze_selection(root):
                  "best_params": winner["best_params"], "threshold": winner["threshold"],
                  "validation_average_precision": winner["average_precision"],
                  "validation_f1": winner["f1"],
-                 "rule": "maximum validation AP; ties: validation F1, then fixed simpler-model/feature order",
+                 "validation_fbeta": winner["fbeta"], "beta": BETA,
+                 "selection_metric": "fbeta",
+                 "rule": "maximum validation F-beta; ties: recall, precision, then fixed simpler-model/feature order",
                  "test_used_for_selection": False,
+                 "outer_test_previously_seen": True,
                  "prepared_manifest_sha256": digest_file(experiment_root(root) / "prepared/manifest.json")}
     write_json(experiment_root(root) / "selection.json", selection)
     return selection
@@ -408,12 +435,14 @@ def diagnose_learning(root, selection, fractions=(0.1, 0.4, 1.0)):
         transformer = feature_transformer(selection["feature_set"], **selection.get("feature_params", {}))
         X = transformer.fit_transform(documents(sub))
         XV = transformer.transform(documents(val))
-        model = make_model(selection["model"]).set_params(**selection["best_params"])
+        model = make_model(selection["model"]).set_params(**restore_model_params(selection["best_params"]))
         with threadpool_limits(limits=N_THREADS):
             model.fit(X, sub.label)
-            train_score = average_precision_score(sub.label, model.predict_proba(X)[:, 1])
-            val_score = average_precision_score(val.label, model.predict_proba(XV)[:, 1])
-        rows.append({"fit_blocks": len(sub), "train_ap": train_score, "validation_ap": val_score})
+            train_score = fbeta_score(sub.label, model.predict_proba(X)[:, 1] >= selection['threshold'],
+                                     beta=selection['beta'], zero_division=0)
+            val_score = fbeta_score(val.label, model.predict_proba(XV)[:, 1] >= selection['threshold'],
+                                   beta=selection['beta'], zero_division=0)
+        rows.append({"fit_blocks": len(sub), "train_fbeta": train_score, "validation_fbeta": val_score})
         print(f"Learning curve: {len(sub):,} blocks", flush=True)
     result = pd.DataFrame(rows)
     result.to_csv(experiment_root(root) / "learning_curve.csv", index=False)
@@ -428,14 +457,16 @@ def diagnose_parameter(root, selection):
     parameter, values = choices[selection["model"]]
     rows = []
     for value in values:
-        model = make_model(selection["model"]).set_params(**selection["best_params"])
+        model = make_model(selection["model"]).set_params(**restore_model_params(selection["best_params"]))
         model.set_params(**{parameter: value})
         with threadpool_limits(limits=N_THREADS):
             model.fit(X, fit.label)
-            train_score = average_precision_score(fit.label, model.predict_proba(X)[:, 1])
-            val_score = average_precision_score(val.label, model.predict_proba(XV)[:, 1])
-        rows.append({"parameter": parameter, "value": value, "train_ap": train_score,
-                     "validation_ap": val_score})
+            train_score = fbeta_score(fit.label, model.predict_proba(X)[:, 1] >= selection['threshold'],
+                                     beta=selection['beta'], zero_division=0)
+            val_score = fbeta_score(val.label, model.predict_proba(XV)[:, 1] >= selection['threshold'],
+                                   beta=selection['beta'], zero_division=0)
+        rows.append({"parameter": parameter, "value": value, "train_fbeta": train_score,
+                     "validation_fbeta": val_score})
     result = pd.DataFrame(rows)
     result.to_csv(experiment_root(root) / "validation_curve.csv", index=False)
     return result
@@ -444,9 +475,9 @@ def diagnose_parameter(root, selection):
 def plot_diagnostic(table, x, xlabel):
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(6, 3.5))
-    ax.plot(table[x], table.train_ap, "o-", label="Fit")
-    ax.plot(table[x], table.validation_ap, "o-", label="Validation")
-    ax.set(xlabel=xlabel, ylabel="Average precision")
+    ax.plot(table[x], table.train_fbeta, "o-", label="Fit")
+    ax.plot(table[x], table.validation_fbeta, "o-", label="Validation")
+    ax.set(xlabel=xlabel, ylabel=f"F-beta (beta={BETA:g})")
     ax.legend()
     ax.grid(alpha=.2)
     fig.tight_layout()
@@ -511,7 +542,7 @@ def fit_final_and_test(root, selection):
     transformer = feature_transformer(selection["feature_set"], **selection.get("feature_params", {}))
     X = transformer.fit_transform(documents(train))
     XT = transformer.transform(documents(test))
-    model = make_model(selection["model"]).set_params(**selection["best_params"])
+    model = make_model(selection["model"]).set_params(**restore_model_params(selection["best_params"]))
     start = time.perf_counter()
     with threadpool_limits(limits=N_THREADS):
         model.fit(X, train.label)
@@ -519,7 +550,8 @@ def fit_final_and_test(root, selection):
     result = {"model": selection["model"], "feature_set": selection["feature_set"],
               "train_blocks": len(train), "test_blocks": len(test), "n_features": X.shape[1],
               "fit_seconds": time.perf_counter() - start,
-              **metric_row(test.label, scores, selection["threshold"])}
+              "test_reused": True, "confirmatory": False,
+              **metric_row(test.label, scores, selection["threshold"], beta=selection['beta'])}
     test[["block_id", "label", "n_events"]].assign(
         score=scores, prediction=(scores >= selection["threshold"]).astype(int)
     ).to_parquet(out / "test_predictions.parquet", index=False)
@@ -529,6 +561,8 @@ def fit_final_and_test(root, selection):
     shutil.copyfile(root / "data/hdfs1/processed/event_templates.parquet", out / "event_templates.parquet")
     write_json(out / "test_metrics.json", result)
     write_json(out / "metadata.json", {"inputs": inputs, "best_params": selection["best_params"],
+        "selection_metric": "fbeta", "beta": selection['beta'],
+        "test_reused": True,
         "parser_fit_scope": "original outer train only; refit after validation selection",
         "versions": {p: importlib.metadata.version(p) for p in
                      ["numpy", "pandas", "scipy", "scikit-learn", "lightgbm", "joblib"]}})
