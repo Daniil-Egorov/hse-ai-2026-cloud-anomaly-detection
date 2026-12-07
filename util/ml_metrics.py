@@ -443,6 +443,142 @@ def render_methods(records, path):
     path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
 
+def render_research_summaries(records, root):
+    """Keep the entry READMEs substantive and synchronized with the ledger."""
+    root = Path(root)
+    active = [r for r in records if r["protocol_id"] == ACTIVE_VALIDATION_PROTOCOL
+              and r["stage"] == "validation" and r.get("status") == "current"]
+    reference = [r for r in records if r["author"] == "degorov42" and r["stage"] == "reference"]
+    model_names = {"majority": "Всегда Normal", "logreg": "Логрег", "tree": "Дерево решений",
+                   "lightgbm": "LightGBM"}
+    feature_names = {"none": "Без признаков", "counts": "Количества событий",
+                     "counts_bigrams": "События + биграммы", "bm25": "BM25 событий"}
+    model_order = {"logreg": 0, "tree": 1, "lightgbm": 2, "majority": 3}
+    feature_order = {"counts": 0, "bm25": 1, "counts_bigrams": 2, "none": 3}
+
+    def rank(row):
+        return (row["fbeta"], row.get("recall") or 0, row.get("precision") or 0,
+                -model_order.get(row["model"], 99), -feature_order.get(row["feature_set"], 99))
+
+    def number(value):
+        return f"{value:,}".replace(",", " ") if value is not None else "н/д"
+
+    def save(path, lines):
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+
+    indexed = {(r["model"], r["feature_set"]): r for r in active}
+    winner = max((r for r in active if r["model"] != "majority"), key=rank, default=None)
+    tests = [r for r in records if r["protocol_id"] == ACTIVE_TEST_PROTOCOL and r["stage"] == "test"
+             and winner and r["model"] == winner["model"] and r["feature_set"] == winner["feature_set"]]
+    test = tests[0] if tests else None  # Test results never choose the winner.
+    best_models = [max((r for r in active if r["model"] == model), key=rank)
+                   for model in sorted({r["model"] for r in active}, key=lambda m: model_order.get(m, 99))]
+
+    matrix = ["| Модель | Количества | События + биграммы | BM25 событий |",
+              "|---|---:|---:|---:|"]
+    for model in ("logreg", "tree", "lightgbm"):
+        cells = [_fmt(indexed.get((model, feature), {}).get("fbeta"))
+                 for feature in ("counts", "counts_bigrams", "bm25")]
+        matrix.append("| " + " | ".join([model_names[model], *cells]) + " |")
+
+    best_table = ["| Модель | Лучшие признаки | F₂ | Precision | Recall | FP | FN |",
+                  "|---|---|---:|---:|---:|---:|---:|"]
+    for row in sorted(best_models, key=rank, reverse=True):
+        cells = [model_names.get(row["model"], row["model"]),
+                 feature_names.get(row["feature_set"], row["feature_set"]),
+                 _fmt(row["fbeta"]), _fmt(row.get("precision")), _fmt(row.get("recall")),
+                 number(row.get("fp")), number(row.get("fn"))]
+        best_table.append("| " + " | ".join(_cell(v) for v in cells) + " |")
+
+    reference_names = {
+        "degorov42_bow_oof_v1": "BoW + WARN + число строк",
+        "degorov42_tfidf_oof_v1": "TF-IDF + WARN + число строк",
+        "degorov42_bm25_oof_v1": "BM25 + WARN + число строк",
+        "degorov42_scaled_bow_oof_v1": "BoW + масштабирование",
+        "degorov42_scaled_bow_grid_cv_v1": "BoW + масштабирование + grid",
+    }
+    reference_table = ["| Признаки и настройка логрега | F₂ | Оценка |",
+                       "|---|---:|---|"]
+    for row in sorted(reference, key=lambda r: (r["evaluation_scope"] == "cv_mean", -r["fbeta"])):
+        name = reference_names.get(row["run_id"], row["feature_set"])
+        score = _fmt(row["fbeta"])
+        if row.get("fbeta_std") is not None:
+            score += " ± " + _fmt(row["fbeta_std"])
+        scope = "среднее по 5 folds" if row["evaluation_scope"] == "cv_mean" else "общий OOF, 5 folds"
+        reference_table.append(f"| {_cell(name)} | {score} | {scope} |")
+
+    conclusion = []
+    if winner:
+        conclusion += [f"Текущий выбор: **{model_names.get(winner['model'], winner['model'])} + "
+                       f"{feature_names.get(winner['feature_set'], winner['feature_set'])}**. "
+                       f"Максимальный F₂ на общей validation: **{_fmt(winner['fbeta'])}**.", ""]
+    if test:
+        conclusion += ["| Выборка выбранной модели | F₂ | Precision | Recall | FP | FN |",
+                       "|---|---:|---:|---:|---:|---:|"]
+        for label, row in [("Validation", winner), ("Test", test)]:
+            conclusion.append("| " + " | ".join([label, _fmt(row['fbeta']), _fmt(row.get('precision')),
+                _fmt(row.get('recall')), number(row.get('fp')), number(row.get('fn'))]) + " |")
+        conclusion += ["", "Test использовался ранее. Это повторная исследовательская оценка."]
+
+    methods = ["| Метод | Что делает |", "|---|---|",
+               "| Количества событий | Считает появления каждого шаблона Drain в истории блока |",
+               "| События + биграммы | Добавляет количества соседних пар событий |",
+               "| BM25 событий | Учитывает редкость события, длину истории и насыщение повторов |",
+               "| Всегда Normal | Предсказывает самый частый класс, без обучения на признаках |",
+               "| Логрег | Линейный классификатор с L2-регуляризацией и весами классов |",
+               "| Дерево решений | Строит правила по значениям признаков |",
+               "| LightGBM | Последовательно обучает ансамбль деревьев |"]
+    sizes = (f"Fit: {number(winner.get('n_fit'))} блоков; validation: {number(winner.get('n_eval'))}. "
+             "Во всех комбинациях одинаковые строки и метки." if winner else "Результаты ещё не добавлены.")
+    ml_lines = ["# ML: HDFS_v1", "",
+                "Задача: выбрать наиболее эффективный подход к классификации аномальных историй блоков. Критерий: F₂.", "",
+                "## Проверенные методы", "", *methods, "",
+                "## Сравнение признаков: F₂ на validation", "", sizes, "", *matrix, "",
+                "Параметры и порог подобраны отдельно для каждой комбинации.", "",
+                "## Лучший вариант каждой модели", "", *best_table, "",
+                "## Вывод", "", *conclusion, "",
+                "## Исследование degorov42", "",
+                "Словесные признаки, логрег и 5-fold CV. Это другой протокол, не единый рейтинг с нашим holdout.", "",
+                *reference_table, "",
+                "## Материалы", "",
+                "[degorov42](degorov42/ml_degorov42.ipynb) · [wtislve](wtislve/00_overview.ipynb) · "
+                "[Все метрики](../../reports/ml/RESULTS.md) · [Эффект методов](../../docs/ml/METHODS.md).", "",
+                "Обновление таблиц: `python -m util.ml_metrics`. [Формат новых записей](../../docs/ml/METRICS.md)."]
+    save("notebooks/ml/README.md", ml_lines)
+
+    mean_references = [r for r in reference if r["evaluation_scope"] == "cv_mean"]
+    reference_best = max(mean_references, key=lambda r: r["fbeta"], default=None)
+    root_lines = ["# Исследования", "",
+                  "Цель ML: выбрать подход с максимальным F₂ для HDFS_v1.", "",
+                  "## Лучшие результаты исследований", "",
+                  "| Автор | Подход | F₂ | Протокол |", "|---|---|---:|---|"]
+    if reference_best:
+        root_lines.append(f"| degorov42 | Словесный BoW + масштабирование + логрег | "
+                          f"{_fmt(reference_best['fbeta'])} ± {_fmt(reference_best.get('fbeta_std'))} | 5-fold CV, среднее |")
+    if winner:
+        root_lines.append(f"| wtislve | {model_names.get(winner['model'], winner['model'])} + "
+                          f"{feature_names.get(winner['feature_set'], winner['feature_set'])} | "
+                          f"{_fmt(winner['fbeta'])} | Validation |")
+    root_lines += ["", "CV и holdout не сравниваются как один рейтинг.", "", "## Текущий выбор", "", *conclusion, "",
+                   "## Разделы", "", "| Раздел | Содержание |", "|---|---|",
+                   "| [EDA](eda/README.md) | Структура, качество и распределения исходных данных |",
+                   "| [ML](ml/README.md) | Методы, сравнение признаков и моделей, итоговые метрики |", "",
+                   "[Полный журнал](../reports/ml/RESULTS.md) · [Методы и их эффект](../docs/ml/METHODS.md)."]
+    save("notebooks/README.md", root_lines)
+    save("notebooks/ml/degorov42/README.md", ["# degorov42: результаты", "",
+        "HDFS_v1. Логрег на словах очищенных сообщений; дополнительные признаки: число строк блока и WARN.", "",
+        *reference_table, "", "Лучший опубликованный CV-вариант: L2, C=10, веса классов 1:10, порог 0.5.", "",
+        "BoW дал более высокий F₂, чем TF-IDF и BM25 в исходной OOF-проверке. Test-оценка не опубликована.", "",
+        "[Ноутбук](ml_degorov42.ipynb) · [Источник и протокол](../../../docs/ml/reference_degorov42.md)."])
+    save("notebooks/ml/wtislve/README.md", ["# wtislve: результаты", "", "Признаки построены по событиям Drain. Критерий: F₂.", "",
+        "## Сравнение признаков на validation", "", *matrix, "", "## Лучшие комбинации", "", *best_table, "",
+        "## Вывод", "", *conclusion, "",
+        "[Подготовка](01_data_preparation.ipynb) · [Признаки](02_features.ipynb) · "
+        "[Бейзлайны](03_baselines.ipynb) · [Деревья](04_trees.ipynb) · [Итоговая оценка](05_evaluation.ipynb)."])
+
+
 def update_registry(root, imports=(), source_commit=None):
     root = Path(root).resolve()
     ledger = root / "reports/ml/metrics.jsonl"
@@ -457,6 +593,7 @@ def update_registry(root, imports=(), source_commit=None):
     write_ledger(ledger, records)
     render_results(records, root / "reports/ml/RESULTS.md")
     render_methods(records, root / "docs/ml/METHODS.md")
+    render_research_summaries(records, root)
     return records
 
 

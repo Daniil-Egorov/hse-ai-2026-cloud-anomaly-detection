@@ -11,6 +11,7 @@ from util.ml_metrics import (
     ACTIVE_TEST_PROTOCOL, ACTIVE_VALIDATION_PROTOCOL, HISTORY_VALIDATION_PROTOCOL,
     collect_local, import_records, read_ledger, render_methods, render_results,
     sha256_file, update_registry, upsert_records, validate_record, write_ledger,
+    render_research_summaries,
 )
 
 
@@ -27,6 +28,33 @@ def sample_record(**changes):
 
 
 class MetricsRegistryTests(unittest.TestCase):
+    def test_summary_selects_within_validation_and_does_not_rank_by_test_or_reference(self):
+        rows = [
+            sample_record(run_id="active_counts", author="wtislve", model="lightgbm",
+                          protocol_id=ACTIVE_VALIDATION_PROTOCOL, status="current", fbeta=.90),
+            sample_record(run_id="active_bm25", author="wtislve", model="lightgbm", feature_set="bm25",
+                          protocol_id=ACTIVE_VALIDATION_PROTOCOL, status="current", fbeta=.92),
+            sample_record(run_id="reference_cv", author="degorov42", stage="reference",
+                          protocol_id="degorov42_5fold_cv_v1", evaluation_scope="cv_mean", fbeta=1.),
+            sample_record(run_id="test_counts", author="wtislve", model="lightgbm", stage="test",
+                          protocol_id=ACTIVE_TEST_PROTOCOL, evaluation_scope="outer_test",
+                          status="exploratory", test_reused=True, fbeta=.99),
+            sample_record(run_id="test_bm25", author="wtislve", model="lightgbm", feature_set="bm25",
+                          stage="test", protocol_id=ACTIVE_TEST_PROTOCOL, evaluation_scope="outer_test",
+                          status="exploratory", test_reused=True, fbeta=.40),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            render_research_summaries([validate_record(r) for r in rows], directory)
+            text = (Path(directory) / "notebooks/ml/README.md").read_text(encoding="utf-8")
+            self.assertIn("Текущий выбор: **LightGBM + BM25 событий**", text)
+            self.assertIn("Validation | 0.920000", text)
+            self.assertIn("Test | 0.400000", text)
+            self.assertNotIn("Test | 0.990000", text)
+            self.assertIn("## Проверенные методы", text)
+            self.assertTrue((Path(directory) / "notebooks/README.md").is_file())
+            self.assertTrue((Path(directory) / "notebooks/ml/degorov42/README.md").is_file())
+            self.assertTrue((Path(directory) / "notebooks/ml/wtislve/README.md").is_file())
+
     def test_refresh_preserves_commit_only_for_identical_hashed_artifacts(self):
         known = validate_record(sample_record(source_commit="b" * 40))
         refreshed = upsert_records([known], [sample_record()])[0]

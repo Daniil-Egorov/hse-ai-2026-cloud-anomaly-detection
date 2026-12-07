@@ -11,6 +11,8 @@ python -m util.ml_metrics --import reports/ml/new_author_results.json
 
 Записи обновляются по run_id. Для нового протокола нужен новый run_id. CV, validation и test записываются отдельно. Неизвестные значения: null.
 
+Сводные README и таблицы формируются из журнала этой же командой. Новые результаты добавляются в JSON/JSONL, а не правятся вручную в таблицах.
+
 ## Формат
 
 ```json
