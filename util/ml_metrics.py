@@ -385,15 +385,15 @@ def render_results(records, path):
         key = (row["protocol_id"], row["evaluation_scope"], row["beta"])
         groups.setdefault(key, []).append(row)
     lines = ["# Результаты ML", "", "Источник: [metrics.jsonl](metrics.jsonl). Обновление: `python -m util.ml_metrics`.",
-             "", "Сравниваем только одинаковые протоколы и способы оценки. CV, holdout и повторно использованный test не образуют общий рейтинг. `н/д` означает, что значение не опубликовано.", ""]
+             "", "Протоколы приведены отдельно. `н/д`: значение не опубликовано.", ""]
     for (protocol, scope, beta), rows in sorted(groups.items()):
         lines += [f"## {protocol}", "", f"Оценка: `{scope}`, beta={beta:g}.", ""]
         if protocol == ACTIVE_TEST_PROTOCOL:
-            lines += ["Исследовательская оценка: test уже просматривался в AP/F1-эксперименте. Нужна будущая независимая проверка.", ""]
+            lines += ["Повторная оценка на ранее использованном test.", ""]
         if protocol.startswith("degorov42"):
-            lines += ["Числа опубликованы автором, локально не воспроизведены. Полный протокол: [аудит источника](../../docs/ml/reference_degorov42.md).", ""]
+            lines += ["Опубликованные оценки. [Источник и протокол](../../docs/ml/reference_degorov42.md).", ""]
         if "ap_f1" in protocol:
-            lines += ["История: параметры выбирались по AP, порог по F1. F₂ вычислен позже по сохранённым прогнозам, без нового подбора.", ""]
+            lines += ["История: подбор по AP, порог по F1; F₂ рассчитан по сохранённым прогнозам.", ""]
         lines += ["| Автор | Модель | Признаки | F-beta | F-beta@0.5 | Std | Precision | Recall | F1 | AP | ROC AUC | Порог |",
                   "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for row in sorted(rows, key=lambda x: (-x["fbeta"], x["run_id"])):
@@ -412,18 +412,14 @@ def render_methods(records, path):
     active = [r for r in records if r["protocol_id"] == ACTIVE_VALIDATION_PROTOCOL
               and r["evaluation_scope"] == "holdout_validation" and r.get("status") == "current"]
     indexed = {(r["model"], r["feature_set"]): r for r in active}
-    lines = ["# Рассмотренные методы", "", "Автор дополнений: **wtislve**. Исходная текстовая ветка degorov42 сохранена [отдельно](reference_degorov42.md). Числа ниже относятся только к нашему F₂-holdout.", "",
+    lines = ["# Методы и результаты", "", "Автор: wtislve. Основная метрика: F₂ на validation.", "",
              "## Признаки", "", "| Представление | Что меняет |", "|---|---|",
              "| counts | Количество каждого типа события Drain |",
              "| counts_bigrams | Количества событий и соседних пар; добавляет локальный порядок |",
              "| bm25 | Взвешивает отдельные события по редкости, длине истории и насыщению повторов |", "",
-             "## Модели", "", "| Метод | Роль |", "|---|---|",
-             "| majority | Предсказание нормы, нижняя планка |",
-             "| logreg | Линейный бейзлайн, L2 и веса классов |",
-             "| tree | Нелинейные правила, глубина и веса классов |",
-             "| lightgbm | Бустинг деревьев, число листьев и вес аномального класса |", "",
+             "Модели: majority, логрег с L2, дерево решений, LightGBM.", "",
              "## Изменение F₂ относительно counts", "",
-             "Каждый вариант получил собственный подбор параметров и порога. Разность не отделяет влияние признаков от влияния настройки.", "",
+             "Параметры и порог подобраны отдельно для каждой комбинации. Δ включает эффект настройки.", "",
              "| Модель | counts | С биграммами | ΔF₂ | BM25 | ΔF₂ |",
              "|---|---:|---:|---:|---:|---:|"]
     for model in ("logreg", "tree", "lightgbm"):
@@ -437,13 +433,11 @@ def render_methods(records, path):
     if active:
         winner = max((r for r in active if r["model"] != "majority"), key=lambda r: r["fbeta"], default=None)
         if winner:
-            lines += ["", f"Максимальный F₂ в этом holdout: **{winner['model']} + {winner['feature_set']}**, {_fmt(winner['fbeta'])}. Это результат подбора на validation, а не независимый test."]
-    lines += ["", "## Что пока не запускалось в нашей ветке", "",
-              "TF-IDF, эмбеддинги, PCA/SVD, SMOTE, undersampling, SVM, KNN, случайный лес, Isolation Forest и SSM. TF-IDF уже исследован коллегой, но это другая ветка и протокол.", "",
-              "## Как читать результаты", "",
-              "F₂ даёт полноте больший вес. Для выбора одновременно смотрим precision, recall и число ложных тревог. У нового F₂-test статус exploratory: этот test уже был просмотрен ранее. Прямое заявление о превосходстве над CV коллеги пока не делаем.", "",
-              "Предыдущая диагностика неизменённого разбиения counts: 368 038 обучающих блоков дали 513 различных векторов; у 91 958 из 92 010 validation-блоков вектор уже встречался в fit. Незнакомых векторов было только 52. Это ранее измеренная диагностика, не новый расчёт экспортёра. Высокое качество внутри HDFS_v1 не доказывает перенос на новые паттерны или системы.", "",
-              "Полные метрики: [RESULTS.md](../../reports/ml/RESULTS.md). Правила добавления: [METRICS.md](METRICS.md)."]
+            lines += ["", f"Выбрано: **{winner['model']} + {winner['feature_set']}**, F₂={_fmt(winner['fbeta'])}."]
+    lines += ["", "## Условия оценки", "",
+              "Один holdout. Test использовался ранее. CV коллеги приведена [отдельно](reference_degorov42.md).",
+              "Ранее измерено: у 91 958 из 92 010 validation-блоков counts-вектор встречался в fit. Перенос на новые паттерны не проверен.", "",
+              "[Все метрики](../../reports/ml/RESULTS.md) · [Формат записей](METRICS.md)."]
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")

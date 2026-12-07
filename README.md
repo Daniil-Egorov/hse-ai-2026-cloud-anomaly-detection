@@ -121,10 +121,10 @@
 
 | Автор | Ноутбук | Содержание |
 |---|---|---|
-| degorov42 | [Базовое исследование](notebooks/ml_degorov42.ipynb) | Словесные BoW/TF-IDF/BM25, логрег, регуляризация и 5-fold CV; оригинал без правок |
+| degorov42 | [Базовое исследование](notebooks/ml/degorov42/ml_degorov42.ipynb) | Словесные BoW/TF-IDF/BM25, логрег, регуляризация и 5-fold CV; оригинал без правок |
 | wtislve | [Обзор и результаты](notebooks/ml/wtislve/00_overview.ipynb) | Наши признаки Drain и модели, включая деревья и LightGBM |
 
-Наши этапы: [данные](notebooks/ml/wtislve/01_data_preparation.ipynb), [признаки](notebooks/ml/wtislve/02_features.ipynb), [бейзлайны](notebooks/ml/wtislve/03_baselines.ipynb), [деревья](notebooks/ml/wtislve/04_trees.ipynb), [оценка](notebooks/ml/wtislve/05_evaluation.ipynb).
+Этапы wtislve: [данные](notebooks/ml/wtislve/01_data_preparation.ipynb), [признаки](notebooks/ml/wtislve/02_features.ipynb), [бейзлайны](notebooks/ml/wtislve/03_baselines.ipynb), [деревья](notebooks/ml/wtislve/04_trees.ipynb), [метрики](notebooks/ml/wtislve/05_evaluation.ipynb).
 
 ```bash
 python -m pip install -r requirements-hdfs1-models.txt
@@ -132,9 +132,9 @@ python -m util.run_hdfs1_experiments
 python -m util.ml_metrics
 ```
 
-Перед первым запуском нужен этап подготовки данных. Для отдельного этапа: `python -m util.run_hdfs1_experiments 04_trees.ipynb`. Каждый набор признаков и каждая комбинация с моделью имеют отдельную ячейку. Общий код находится в util/hdfs1_experiments.py; кэши, sparse-матрицы, модели и предсказания сохраняются в data/hdfs1/experiments/ и не включаются в Git.
+Перед первым запуском нужен этап подготовки данных. Код: util/hdfs1_experiments.py. Артефакты: data/hdfs1/experiments/.
 
-[Методы и эффект](docs/ml/METHODS.md) описывают проверенные подходы. [Правила журнала](docs/ml/METRICS.md) задают формат для новых участников. CV, validation, test и исторические оценки разделены по протоколам; опубликованные результаты коллеги отмечены как не воспроизведённые локально. Новый F₂-test использует уже знакомую тестовую выборку и не считается новым слепым подтверждением.
+[Методы и эффект](docs/ml/METHODS.md) · [Формат записей](docs/ml/METRICS.md). CV, validation и test приведены отдельно. Test использовался ранее.
 
 ## EDA: Thunderbird, OpenSSH, ZooKeeper, Mac
 
@@ -142,10 +142,10 @@ python -m util.ml_metrics
 
 | Датасет | Ноутбук | Область исследования |
 |---|---|---|
-| Thunderbird | [eda_thunderbird.ipynb](notebooks/eda_thunderbird.ipynb) | Полный поток для объёмов, времени, хостов и alert-категорий; случайные 100 000 строк для текстов и Drain3 |
-| OpenSSH | [eda_openssh.ipynb](notebooks/eda_openssh.ipynb) | Полный файл |
-| ZooKeeper | [eda_zookeeper.ipynb](notebooks/eda_zookeeper.ipynb) | Полный файл |
-| Mac | [eda_mac.ipynb](notebooks/eda_mac.ipynb) | Полный файл с восстановлением многострочных событий |
+| Thunderbird | [eda_thunderbird.ipynb](notebooks/eda/eda_thunderbird.ipynb) | Полный поток для объёмов, времени, хостов и alert-категорий; случайные 100 000 строк для текстов и Drain3 |
+| OpenSSH | [eda_openssh.ipynb](notebooks/eda/eda_openssh.ipynb) | Полный файл |
+| ZooKeeper | [eda_zookeeper.ipynb](notebooks/eda/eda_zookeeper.ipynb) | Полный файл |
+| Mac | [eda_mac.ipynb](notebooks/eda/eda_mac.ipynb) | Полный файл с восстановлением многострочных событий |
 
 Проверено на Python 3.12. Зависимости устанавливаются в выбранное виртуальное окружение:
 
@@ -170,7 +170,7 @@ python -m unittest discover -s tests -p test_loghub_systems.py -v
 
 ## EDA Hadoop, OpenStack, Android и HPC
 
-[@RoMaIlIka — ноутбук с результатами](notebooks/eda_romailika_loghub.ipynb). В нём четыре датасета и выводы по каждому из них. Hadoop разбирается с учётом многострочных событий. Разметка Hadoop относится к заданиям, а разметка OpenStack указывает на виртуальные машины из прогона со сбоями. В Android и HPC меток аномалий нет.
+[@RoMaIlIka — ноутбук с результатами](notebooks/eda/eda_romailika_loghub.ipynb). В нём четыре датасета и выводы по каждому из них. Hadoop разбирается с учётом многострочных событий. Разметка Hadoop относится к заданиям, а разметка OpenStack указывает на виртуальные машины из прогона со сбоями. В Android и HPC меток аномалий нет.
 
 Для запуска из корня репозитория нужен Python 3.11.8 или новее. В активированном виртуальном окружении выполни:
 
