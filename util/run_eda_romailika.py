@@ -22,7 +22,7 @@ def main() -> None:
     parser.add_argument('--timeout', type=int, default=1800, help='Timeout per cell in seconds')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    path = root / 'notebooks' / 'eda_romailika_loghub.ipynb'
+    path = root / 'notebooks' / 'eda' / 'eda_romailika_loghub.ipynb'
     notebook = nbformat.read(path, as_version=4)
     os.environ['MPLBACKEND'] = 'module://matplotlib_inline.backend_inline'
     with tempfile.TemporaryDirectory(prefix='hse-eda-') as temporary:

@@ -29,7 +29,7 @@ class ProgressClient(NotebookClient):
 
 
 def execute(name: str, timeout: int = 7200) -> None:
-    path = ROOT / "notebooks" / f"eda_{name.lower()}.ipynb"
+    path = ROOT / "notebooks" / "eda" / f"eda_{name.lower()}.ipynb"
     notebook = nbformat.read(path, as_version=4)
     for cell in notebook.cells:
         if cell.cell_type == "code":
@@ -38,7 +38,7 @@ def execute(name: str, timeout: int = 7200) -> None:
     manager = KernelManager(kernel_name="python3")
     manager.kernel_spec.argv = [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"]
     client = ProgressClient(notebook, km=manager, timeout=timeout, allow_errors=False,
-                            resources={"metadata": {"path": str(ROOT / "notebooks")}})
+                            resources={"metadata": {"path": str(ROOT)}})
     started = time.monotonic()
     print(f"Executing {path.name}", flush=True)
     def progress(cell_index, **kwargs):

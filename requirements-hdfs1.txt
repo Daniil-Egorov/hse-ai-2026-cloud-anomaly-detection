@@ -1,0 +1,8 @@
+# Install into the same environment as the notebook kernel.
+pandas==2.3.3
+pyarrow==21.0.0
+drain3==0.9.11
+nbformat==5.10.4
+nbclient==0.10.2
+ipykernel==6.31.0
+requests==2.32.5

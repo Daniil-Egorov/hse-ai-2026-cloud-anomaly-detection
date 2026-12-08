@@ -1,0 +1,7 @@
+-r requirements-hdfs1.txt
+numpy==2.3.5
+scipy==1.16.3
+scikit-learn==1.7.2
+lightgbm==4.6.0
+joblib==1.5.2
+matplotlib==3.10.0
