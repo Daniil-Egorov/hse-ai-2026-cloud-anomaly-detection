@@ -149,7 +149,8 @@ def save_run(root, model, feature_set, scores, params, n_fit, notebook):
     import json
     key = f"rom_dem_{model}_{feature_set}_validation_v1"
     probability = model == "logreg"
-    record = dict(run_id=key, author="RoMaIlIka / Дэм", dataset="HDFS_v1", model=model,
+    author = "dmakger" if model == "linear_svm" else "RoMaIlIka / Дэм"
+    record = dict(run_id=key, author=author, dataset="HDFS_v1", model=model,
                   feature_set=feature_set, beta=2, protocol_id="rom_dem_word_holdout_v1",
                   evaluation_scope="holdout_validation", stage="validation", status="current",
                   score_origin="computed", n_fit=n_fit, n_eval=sum(scores[k] for k in ("tn","fp","fn","tp")),

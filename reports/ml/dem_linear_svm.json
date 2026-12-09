@@ -1,7 +1,7 @@
 [
   {
     "run_id": "rom_dem_linear_svm_words_validation_v1",
-    "author": "RoMaIlIka / Дэм",
+    "author": "dmakger",
     "dataset": "HDFS_v1",
     "model": "linear_svm",
     "feature_set": "words",
@@ -49,7 +49,7 @@
       },
       {
         "path": "util/hdfs1_word_time.py",
-        "sha256": "3f663a679d147bfc75d812378d953272d4f701ec636c94def9b6e1061b096c56"
+        "sha256": "6ab2c1502104a65ad9641ecc6acf47a4f6c454fff21328817b5d590c893e975d"
       },
       {
         "path": "util/hdfs1_pipeline.py",
