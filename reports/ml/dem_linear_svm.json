@@ -1,0 +1,60 @@
+[
+  {
+    "run_id": "rom_dem_linear_svm_words_validation_v1",
+    "author": "RoMaIlIka / Дэм",
+    "dataset": "HDFS_v1",
+    "model": "linear_svm",
+    "feature_set": "words",
+    "beta": 2,
+    "protocol_id": "rom_dem_word_holdout_v1",
+    "evaluation_scope": "holdout_validation",
+    "stage": "validation",
+    "status": "current",
+    "score_origin": "computed",
+    "n_fit": 368038,
+    "n_eval": 92010,
+    "threshold": 0.0,
+    "threshold_policy": "fixed_zero_margin",
+    "fbeta_at_0_5": null,
+    "threshold_prediction_rule": "estimator.predict",
+    "parameters": {
+      "C": 0.001,
+      "class_weight": {
+        "0": 1,
+        "1": 10
+      },
+      "dual": false,
+      "fit_intercept": true,
+      "intercept_scaling": 1,
+      "loss": "squared_hinge",
+      "max_iter": 2000,
+      "multi_class": "ovr",
+      "penalty": "l2",
+      "random_state": 42,
+      "tol": 0.0001,
+      "verbose": 0
+    },
+    "notebook_path": "notebooks/ml/rom_dem/linear_svm.ipynb",
+    "fbeta": 0.9921921037124337,
+    "precision": 0.9621428571428572,
+    "recall": 1.0,
+    "tn": 89210,
+    "fp": 106,
+    "fn": 0,
+    "tp": 2694,
+    "source_artifacts": [
+      {
+        "path": "notebooks/ml/rom_dem/linear_svm.ipynb",
+        "sha256": "e95493276a8db5abdf4e2f741a973c76daa0969d83e9283012d2437637af4009"
+      },
+      {
+        "path": "util/hdfs1_word_time.py",
+        "sha256": "3f663a679d147bfc75d812378d953272d4f701ec636c94def9b6e1061b096c56"
+      },
+      {
+        "path": "util/hdfs1_pipeline.py",
+        "sha256": "7391741f62e342e4f6928fbe58e44c817c18a508b7a41a39c9c74508d56f76ec"
+      }
+    ]
+  }
+]

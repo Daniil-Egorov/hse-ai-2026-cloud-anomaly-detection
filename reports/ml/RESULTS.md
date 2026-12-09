@@ -27,6 +27,14 @@
 | degorov42 | logreg | word_bm25_warn_rowcount | 0.981705 | 0.981705 | н/д | н/д | н/д | н/д | н/д | н/д | 0.500000 |
 | degorov42 | logreg | word_tfidf_warn_rowcount | 0.969459 | 0.969459 | н/д | н/д | н/д | н/д | н/д | н/д | 0.500000 |
 
+## rom_dem_word_holdout_v1
+
+Оценка: `holdout_validation`, beta=2.
+
+| Автор | Модель | Признаки | F-beta | F-beta@0.5 | Std | Precision | Recall | F1 | AP | ROC AUC | Порог |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| RoMaIlIka / Дэм | linear_svm | words | 0.992192 | н/д | н/д | 0.962143 | 1.000000 | н/д | н/д | н/д | 0.000000 |
+
 ## wtislve_inner_holdout_ap_f1_v1
 
 Оценка: `holdout_validation`, beta=2.
