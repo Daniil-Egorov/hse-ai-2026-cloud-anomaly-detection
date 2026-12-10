@@ -452,6 +452,13 @@ def render_methods(records, path):
 def render_research_summaries(records, root):
     """Render one compact method/F2 table per author from the ledger."""
     root = Path(root)
+    notes_start, notes_end = "<!-- team-notes:start -->", "<!-- team-notes:end -->"
+    summary_path = root / "notebooks/ml/README.md"
+    notes = []
+    if summary_path.exists():
+        previous = summary_path.read_text(encoding="utf-8")
+        if notes_start in previous and notes_end in previous:
+            notes = previous.split(notes_start, 1)[1].split(notes_end, 1)[0].strip().splitlines()
     active = [r for r in records if r["protocol_id"] == ACTIVE_VALIDATION_PROTOCOL
               and r["stage"] == "validation" and r.get("status") == "current"]
     reference = [r for r in records if r["author"] == "degorov42" and r["stage"] == "reference"]
@@ -513,12 +520,54 @@ def render_research_summaries(records, root):
                     "BM25 по Drain: взвешенные количества шаблонов.")
     reference_intro = ("Логрег на словах сообщений. 5-fold CV: для grid указаны среднее ± std, "
                        "для остальных вариантов F₂ по объединённым OOF-предсказаниям.")
+    colleague_sections = []
+    for author, protocol, intro, notebook, names in [
+        ("RoMaIlIka", "romailika_word_holdout_v1",
+         "Validation. Сравнение логрега на BoW слов и с добавлением длительности блока, медианы и максимума пауз. Порог 0.5.",
+         "romailika/time_logreg.ipynb",
+         {"words": "Логрег + BoW слов", "words_time": "Логрег + BoW слов + время"}),
+        ("dmakger", "rom_dem_word_holdout_v1",
+         "Validation. Линейный SVM на BoW слов; проверены четыре значения C. Порог отступа 0.",
+         "rom_dem/linear_svm.ipynb", {"words": "Линейный SVM + BoW слов"}),
+    ]:
+        rows = [r for r in records if r["author"] == author and r["protocol_id"] == protocol
+                and r["stage"] == "validation" and r.get("status") == "current"]
+        if not rows:
+            continue
+        colleague_sections += [f"## {author}", "", intro, "", "| Метод | F₂ |", "|---|---:|"]
+        for row in sorted(rows, key=lambda r: r["feature_set"]):
+            colleague_sections.append(f"| {names.get(row['feature_set'], row['feature_set'])} | {_fmt(row['fbeta'])} |")
+        colleague_sections += ["", f"[Ноутбук]({notebook}). Test-оценка не опубликована.", ""]
+
+    test_conclusion = ["## Итог на test", ""]
+    if test:
+        test_conclusion += [f"**{model_names.get(winner['model'], winner['model'])} + "
+                            f"{feature_names.get(winner['feature_set'], winner['feature_set'])}: F₂ на test: {_fmt(test['fbeta'])}.** "
+                            "Результат модели, выбранной по validation.", "",
+                            f"Precision = {_fmt(test.get('precision'))}, recall = {_fmt(test.get('recall'))}. "
+                            f"Ложных срабатываний: {test.get('fp', 'н/д')}, пропущенных аномалий: {test.get('fn', 'н/д')}.", ""]
+    # Selection is still based on validation; test is reported only after it.
+    if winner:
+        test_conclusion += [f"F₂ на validation: {_fmt(winner['fbeta'])}. "
+                            "Test использовался ранее; оценка исследовательская."]
+    else:
+        test_conclusion += ["Test-оценка выбранной модели пока не опубликована."]
+    isolation_tests = [r for r in records if r["model"] == "isolation_forest" and r["stage"] == "test"
+                       and r["protocol_id"] == "wtislve_outer_test_isolation_forest_f2_v1"]
+    if isolation_tests:
+        test_conclusion += ["", f"Isolation Forest + Drain: F₂ на test = {_fmt(isolation_tests[0]['fbeta'])}. "
+                            "Использован зафиксированный inner-fit лес без переобучения на validation."]
     save("notebooks/ml/README.md", ["# ML: HDFS_v1", "",
-        "Цель: выбрать подход с максимальным F₂. CV и validation разных исследований напрямую не ранжируем.", "",
+        "Задача: определить аномальную историю блока HDFS_v1. Один объект — один block_id. "
+        "Основная метрика F₂ сильнее учитывает полноту, чем точность.", "",
+        "Внешний train/test разделён по командному хэшу с seed 42. Во внутренних holdout-экспериментах "
+        "368 038 блоков для обучения и 92 010 для validation; на test — 115 013. "
+        "CV и validation служат для выбора настроек; итоговый результат приводим на test.", "",
         "## degorov42", "", reference_intro, "", *reference_table, "",
         "[Ноутбук](degorov42/ml_degorov42.ipynb) · [Протокол](degorov42/README.md).", "",
-        "## wtislve", "", own_intro, "", feature_note, "", *own_table, "", *conclusion, "",
+        "## wtislve", "", "F₂ в таблице рассчитан на validation. " + own_intro, "", feature_note, "", *own_table, "",
         "[Ноутбуки](wtislve/00_overview.ipynb) · [Эффект методов](../../docs/ml/METHODS.md).", "",
+        *colleague_sections, notes_start, *notes, notes_end, "", *test_conclusion, "",
         "[Все метрики](../../reports/ml/RESULTS.md) · [Добавление результатов](../../docs/ml/METRICS.md)."])
     save("notebooks/ml/degorov42/README.md", ["# degorov42: HDFS_v1", "", reference_intro, "",
         *reference_table, "", "Лучший CV-вариант: L2, C=10, веса классов 1:10, порог 0.5. Test-оценка не опубликована.", "",
@@ -538,12 +587,11 @@ def update_registry(root, imports=(), source_commit=None):
     root = Path(root).resolve()
     ledger = root / "reports/ml/metrics.jsonl"
     incoming = []
-    reference = root / "reports/ml/reference_degorov42.json"
-    if reference.exists():
-        incoming.extend(import_records(reference, root))
-    isolation = root / "reports/ml/isolation_forest.json"
-    if isolation.exists():
-        incoming.extend(import_records(isolation, root))
+    for name in ("reference_degorov42.json", "isolation_forest.json",
+                 "romailika_word_time.json", "dem_linear_svm.json"):
+        source = root / "reports/ml" / name
+        if source.exists():
+            incoming.extend(import_records(source, root))
     incoming.extend(collect_local(root, source_commit=source_commit))
     for path in imports:
         incoming.extend(import_records(path, root))
