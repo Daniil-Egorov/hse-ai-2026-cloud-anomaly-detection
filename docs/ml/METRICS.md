@@ -44,3 +44,5 @@ python -m util.ml_metrics --import reports/ml/new_author_results.json
 Средний F₂ по folds и общий F₂ по OOF-прогнозам имеют разные evaluation_scope. Наш повторный test помечен `test_reused=true`, `status=exploratory`.
 
 Структура исследования: данные, очистка, признаки, модели, подбор параметров, метрики, выводы. Авторские ноутбуки сохраняются отдельно.
+
+Isolation Forest: `reports/ml/isolation_forest.json` импортируется автоматически. `score = -score_samples` не является вероятностью; Brier оставлен null. Лес обучается без меток, настройка использует размеченную validation. Test зафиксированного inner-fit леса хранится отдельным протоколом `wtislve_outer_test_isolation_forest_f2_v1`.
