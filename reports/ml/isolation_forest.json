@@ -1,0 +1,286 @@
+[
+  {
+    "run_id": "wtislve_isolation_forest_counts_holdout_f2_v1",
+    "author": "wtislve",
+    "dataset": "HDFS_v1",
+    "model": "isolation_forest",
+    "feature_set": "counts",
+    "protocol_id": "wtislve_inner_holdout_f2_v1",
+    "evaluation_scope": "holdout_validation",
+    "stage": "validation",
+    "status": "current",
+    "score_origin": "executed_locally",
+    "source_commit": null,
+    "selection_objective": "fbeta",
+    "notebook_path": "notebooks/ml/wtislve/06_isolation_forest.ipynb",
+    "threshold_policy": "validation_fbeta_optimized",
+    "threshold_prediction_rule": "-score_samples >= threshold",
+    "grid_prediction_rule": "-score_samples >= 0.5",
+    "grid_threshold": 0.5,
+    "score_kind": "uncalibrated_anomaly_score",
+    "training_mode": "unsupervised",
+    "n_fit": 368038,
+    "n_eval": 92010,
+    "n_test": null,
+    "test_reused": false,
+    "source_artifacts": [
+      {
+        "path": "data/hdfs1/experiments/isolation_forest/runs/counts/result.json",
+        "kind": "metrics",
+        "sha256": "4a579f547cc3fde3eb87c4d784d8463e969fde0c8135772c62e2c03c4e5f25aa"
+      },
+      {
+        "path": "data/hdfs1/experiments/isolation_forest/runs/counts/validation_predictions.parquet",
+        "kind": "predictions",
+        "sha256": "58ca4da803ad82a51938c7d4d6642dfaadca33678bf131647c10d759f6d4735a"
+      },
+      {
+        "path": "data/hdfs1/experiments/features/counts/metadata.json",
+        "kind": "feature_metadata",
+        "sha256": "457c6a1ebb43311d1d920bfba5a86c0e682c27db12c5354652176c857c66ab34"
+      },
+      {
+        "path": "util/hdfs1_isolation_forest.py",
+        "kind": "training_code",
+        "sha256": "858fa041326efcd2c314cf7dcdb6a5286f31dfa7799d7b213b265c62066f7903"
+      }
+    ],
+    "best_params": {
+      "max_features": 1.0,
+      "max_samples": 4096,
+      "n_estimators": 300
+    },
+    "notes": "Fit uses all inner-fit blocks without labels. Hyperparameters selected by F2 at 0.5; threshold then tuned on labelled validation.",
+    "fbeta_at_0_5": 0.784456942516982,
+    "average_precision": 0.7692348056014722,
+    "beta": 2.0,
+    "fbeta": 0.8316862260654725,
+    "pr_auc_trapezoid": 0.746208732870933,
+    "roc_auc": 0.991991789584676,
+    "precision": 0.49741411156261545,
+    "recall": 0.9996288047512992,
+    "f1": 0.6642821904292058,
+    "mcc": 0.6943087408409979,
+    "balanced_accuracy": 0.984581969216977,
+    "brier": null,
+    "threshold": 0.44401302323134173,
+    "tn": 86595,
+    "fp": 2721,
+    "fn": 1,
+    "tp": 2693,
+    "schema_version": 1,
+    "fbeta_std": null
+  },
+  {
+    "run_id": "wtislve_isolation_forest_counts_bigrams_holdout_f2_v1",
+    "author": "wtislve",
+    "dataset": "HDFS_v1",
+    "model": "isolation_forest",
+    "feature_set": "counts_bigrams",
+    "protocol_id": "wtislve_inner_holdout_f2_v1",
+    "evaluation_scope": "holdout_validation",
+    "stage": "validation",
+    "status": "current",
+    "score_origin": "executed_locally",
+    "source_commit": null,
+    "selection_objective": "fbeta",
+    "notebook_path": "notebooks/ml/wtislve/06_isolation_forest.ipynb",
+    "threshold_policy": "validation_fbeta_optimized",
+    "threshold_prediction_rule": "-score_samples >= threshold",
+    "grid_prediction_rule": "-score_samples >= 0.5",
+    "grid_threshold": 0.5,
+    "score_kind": "uncalibrated_anomaly_score",
+    "training_mode": "unsupervised",
+    "n_fit": 368038,
+    "n_eval": 92010,
+    "n_test": null,
+    "test_reused": false,
+    "source_artifacts": [
+      {
+        "path": "data/hdfs1/experiments/isolation_forest/runs/counts_bigrams/result.json",
+        "kind": "metrics",
+        "sha256": "679bd78a4777e5d2b86114f2fbfd8b1680f48ae1180f1d41dbdd1349b6636bcb"
+      },
+      {
+        "path": "data/hdfs1/experiments/isolation_forest/runs/counts_bigrams/validation_predictions.parquet",
+        "kind": "predictions",
+        "sha256": "6f84fe663e0e1cf0198abe8b6d6bb5b629042881bb1bd01c5a7203d8a174340e"
+      },
+      {
+        "path": "data/hdfs1/experiments/features/counts_bigrams/metadata.json",
+        "kind": "feature_metadata",
+        "sha256": "77be9fd9965dd2a56277bc625788fe296fa743935153c5c300bc99222403ac52"
+      },
+      {
+        "path": "util/hdfs1_isolation_forest.py",
+        "kind": "training_code",
+        "sha256": "858fa041326efcd2c314cf7dcdb6a5286f31dfa7799d7b213b265c62066f7903"
+      }
+    ],
+    "best_params": {
+      "max_features": 1.0,
+      "max_samples": 256,
+      "n_estimators": 100
+    },
+    "notes": "Fit uses all inner-fit blocks without labels. Hyperparameters selected by F2 at 0.5; threshold then tuned on labelled validation.",
+    "fbeta_at_0_5": 0.6329433853264009,
+    "average_precision": 0.6037600498002357,
+    "beta": 2.0,
+    "fbeta": 0.6378494305576098,
+    "pr_auc_trapezoid": 0.593519881616816,
+    "roc_auc": 0.9374814497963122,
+    "precision": 0.6281864530225783,
+    "recall": 0.6403118040089086,
+    "f1": 0.6341911764705882,
+    "mcc": 0.6230789875254997,
+    "balanced_accuracy": 0.8144402407567495,
+    "brier": null,
+    "threshold": 0.5056620995967451,
+    "tn": 88295,
+    "fp": 1021,
+    "fn": 969,
+    "tp": 1725,
+    "schema_version": 1,
+    "fbeta_std": null
+  },
+  {
+    "run_id": "wtislve_isolation_forest_bm25_holdout_f2_v1",
+    "author": "wtislve",
+    "dataset": "HDFS_v1",
+    "model": "isolation_forest",
+    "feature_set": "bm25",
+    "protocol_id": "wtislve_inner_holdout_f2_v1",
+    "evaluation_scope": "holdout_validation",
+    "stage": "validation",
+    "status": "current",
+    "score_origin": "executed_locally",
+    "source_commit": null,
+    "selection_objective": "fbeta",
+    "notebook_path": "notebooks/ml/wtislve/06_isolation_forest.ipynb",
+    "threshold_policy": "validation_fbeta_optimized",
+    "threshold_prediction_rule": "-score_samples >= threshold",
+    "grid_prediction_rule": "-score_samples >= 0.5",
+    "grid_threshold": 0.5,
+    "score_kind": "uncalibrated_anomaly_score",
+    "training_mode": "unsupervised",
+    "n_fit": 368038,
+    "n_eval": 92010,
+    "n_test": null,
+    "test_reused": false,
+    "source_artifacts": [
+      {
+        "path": "data/hdfs1/experiments/isolation_forest/runs/bm25/result.json",
+        "kind": "metrics",
+        "sha256": "ed2f3bcac3d5d923c87b9e8be9c5468cc4a06eb847126bdaaa6d64f9e6952f1b"
+      },
+      {
+        "path": "data/hdfs1/experiments/isolation_forest/runs/bm25/validation_predictions.parquet",
+        "kind": "predictions",
+        "sha256": "f870a88d41fc27bdf78668c8cb42f0fd84b7d53aa8fee112d0d03706cad1ff59"
+      },
+      {
+        "path": "data/hdfs1/experiments/features/bm25/metadata.json",
+        "kind": "feature_metadata",
+        "sha256": "9cd4d0a5f28e68696ecf3e1b4e685fa0da5c2c8e164435eb1367b497f1c11e9d"
+      },
+      {
+        "path": "util/hdfs1_isolation_forest.py",
+        "kind": "training_code",
+        "sha256": "858fa041326efcd2c314cf7dcdb6a5286f31dfa7799d7b213b265c62066f7903"
+      }
+    ],
+    "best_params": {
+      "max_features": 1.0,
+      "max_samples": 4096,
+      "n_estimators": 100
+    },
+    "notes": "Fit uses all inner-fit blocks without labels. Hyperparameters selected by F2 at 0.5; threshold then tuned on labelled validation.",
+    "fbeta_at_0_5": 0.6797554519097441,
+    "average_precision": 0.6946534134665536,
+    "beta": 2.0,
+    "fbeta": 0.8165615906886518,
+    "pr_auc_trapezoid": 0.6646066161284492,
+    "roc_auc": 0.9900551541380416,
+    "precision": 0.470979020979021,
+    "recall": 1.0,
+    "f1": 0.64036130259092,
+    "mcc": 0.6745534739905292,
+    "balanced_accuracy": 0.9830601459984774,
+    "brier": null,
+    "threshold": 0.4937524521040934,
+    "tn": 86290,
+    "fp": 3026,
+    "fn": 0,
+    "tp": 2694,
+    "schema_version": 1,
+    "fbeta_std": null
+  },
+  {
+    "run_id": "wtislve_isolation_forest_counts_test_f2_v1",
+    "author": "wtislve",
+    "dataset": "HDFS_v1",
+    "model": "isolation_forest",
+    "feature_set": "counts",
+    "protocol_id": "wtislve_outer_test_isolation_forest_f2_v1",
+    "evaluation_scope": "outer_test",
+    "stage": "test",
+    "status": "exploratory",
+    "score_origin": "executed_locally",
+    "source_commit": null,
+    "selection_objective": "fbeta",
+    "notebook_path": "notebooks/ml/wtislve/06_isolation_forest.ipynb",
+    "threshold_policy": "validation_fbeta_optimized_then_frozen",
+    "threshold_prediction_rule": "-score_samples >= threshold",
+    "grid_prediction_rule": "-score_samples >= 0.5",
+    "grid_threshold": 0.5,
+    "score_kind": "uncalibrated_anomaly_score",
+    "training_mode": "unsupervised",
+    "n_fit": 368038,
+    "n_eval": 115013,
+    "n_test": 115013,
+    "test_reused": true,
+    "source_artifacts": [
+      {
+        "path": "data/hdfs1/experiments/isolation_forest/test/result.json",
+        "kind": "metrics",
+        "sha256": "2e7b9631988287db5e3b79502c8f0f5bd583a66b76df7c5392e094b5ceea302d"
+      },
+      {
+        "path": "data/hdfs1/experiments/isolation_forest/test/test_predictions.parquet",
+        "kind": "predictions",
+        "sha256": "5de7e8a05d2ec94ac0e592d6a70d02529c9c4b0b73717a2016625aa00510e423"
+      },
+      {
+        "path": "data/hdfs1/experiments/features/counts/metadata.json",
+        "kind": "feature_metadata",
+        "sha256": "457c6a1ebb43311d1d920bfba5a86c0e682c27db12c5354652176c857c66ab34"
+      },
+      {
+        "path": "util/hdfs1_isolation_forest.py",
+        "kind": "training_code",
+        "sha256": "858fa041326efcd2c314cf7dcdb6a5286f31dfa7799d7b213b265c62066f7903"
+      }
+    ],
+    "best_params": {},
+    "notes": "Frozen inner-fit model; no outer-train refit. Reused test is exploratory.",
+    "fbeta_at_0_5": 0.7870640382596524,
+    "average_precision": 0.7703444461171615,
+    "beta": 2.0,
+    "fbeta": 0.8309476801579467,
+    "pr_auc_trapezoid": 0.747731861501142,
+    "roc_auc": 0.9921489038519083,
+    "precision": 0.49602239245727753,
+    "recall": 0.9997030878859857,
+    "f1": 0.6630563213863726,
+    "mcc": 0.6933016378380655,
+    "balanced_accuracy": 0.9845306607865596,
+    "brier": null,
+    "threshold": 0.44401302323134173,
+    "tn": 108224,
+    "fp": 3421,
+    "fn": 1,
+    "tp": 3367,
+    "schema_version": 1,
+    "fbeta_std": null
+  }
+]

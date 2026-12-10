@@ -122,9 +122,9 @@
 | Автор | Ноутбук | Содержание |
 |---|---|---|
 | degorov42 | [Базовое исследование](notebooks/ml/degorov42/ml_degorov42.ipynb) | Словесные BoW/TF-IDF/BM25, логрег, регуляризация и 5-fold CV; оригинал без правок |
-| wtislve | [Обзор и результаты](notebooks/ml/wtislve/00_overview.ipynb) | Наши признаки Drain и модели, включая деревья и LightGBM |
+| wtislve | [Обзор и результаты](notebooks/ml/wtislve/00_overview.ipynb) | Наши признаки Drain и модели, включая деревья, LightGBM и Isolation Forest |
 
-Этапы wtislve: [данные](notebooks/ml/wtislve/01_data_preparation.ipynb), [признаки](notebooks/ml/wtislve/02_features.ipynb), [бейзлайны](notebooks/ml/wtislve/03_baselines.ipynb), [деревья](notebooks/ml/wtislve/04_trees.ipynb), [метрики](notebooks/ml/wtislve/05_evaluation.ipynb).
+Этапы wtislve: [данные](notebooks/ml/wtislve/01_data_preparation.ipynb), [признаки](notebooks/ml/wtislve/02_features.ipynb), [бейзлайны](notebooks/ml/wtislve/03_baselines.ipynb), [деревья](notebooks/ml/wtislve/04_trees.ipynb), [метрики](notebooks/ml/wtislve/05_evaluation.ipynb), [Isolation Forest](notebooks/ml/wtislve/06_isolation_forest.ipynb).
 
 ```bash
 python -m pip install -r requirements-hdfs1-models.txt

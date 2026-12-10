@@ -1,0 +1,106 @@
+[
+  {
+    "author": "RoMaIlIka",
+    "run_id": "romailika_logreg_words_validation_v1",
+    "dataset": "HDFS_v1",
+    "model": "logreg",
+    "feature_set": "words",
+    "beta": 2,
+    "protocol_id": "romailika_word_holdout_v1",
+    "evaluation_scope": "holdout_validation",
+    "stage": "validation",
+    "status": "current",
+    "score_origin": "executed_locally",
+    "n_fit": 368038,
+    "n_eval": 92010,
+    "threshold": 0.5,
+    "threshold_policy": "fixed_0.5",
+    "threshold_prediction_rule": "estimator.predict",
+    "fbeta_at_0_5": 0.9921161214264662,
+    "fbeta": 0.9921161214264662,
+    "recall": 0.9996288047512992,
+    "precision": 0.9631616595135909,
+    "tn": 89213,
+    "fp": 103,
+    "fn": 1,
+    "tp": 2693,
+    "parameters": {
+      "C": 10,
+      "class_weight": {
+        "0": 1,
+        "1": 10
+      },
+      "solver": "liblinear",
+      "max_iter": 1000,
+      "random_state": 42,
+      "tol": 0.0001
+    },
+    "notebook_path": "notebooks/ml/romailika/time_logreg.ipynb",
+    "source_artifacts": [
+      {
+        "path": "notebooks/ml/romailika/time_logreg.ipynb",
+        "sha256": "446c29e2556e5bcaa187226a81eb4567db6df987a928cfc52b0e67640e7cee00"
+      },
+      {
+        "path": "util/hdfs1_romailika.py",
+        "sha256": "8a3c8615dc8cf3d48da27c83d51b0380afa9ae5350ca53abae50545488e242db"
+      },
+      {
+        "path": "util/hdfs1_pipeline.py",
+        "sha256": "7391741f62e342e4f6928fbe58e44c817c18a508b7a41a39c9c74508d56f76ec"
+      }
+    ]
+  },
+  {
+    "author": "RoMaIlIka",
+    "run_id": "romailika_logreg_words_time_validation_v1",
+    "dataset": "HDFS_v1",
+    "model": "logreg",
+    "feature_set": "words_time",
+    "beta": 2,
+    "protocol_id": "romailika_word_holdout_v1",
+    "evaluation_scope": "holdout_validation",
+    "stage": "validation",
+    "status": "current",
+    "score_origin": "executed_locally",
+    "n_fit": 368038,
+    "n_eval": 92010,
+    "threshold": 0.5,
+    "threshold_policy": "fixed_0.5",
+    "threshold_prediction_rule": "estimator.predict",
+    "fbeta_at_0_5": 0.9928397431165572,
+    "fbeta": 0.9928397431165572,
+    "recall": 0.9985152190051967,
+    "precision": 0.9707686755683869,
+    "tn": 89235,
+    "fp": 81,
+    "fn": 4,
+    "tp": 2690,
+    "parameters": {
+      "C": 10,
+      "class_weight": {
+        "0": 1,
+        "1": 10
+      },
+      "solver": "liblinear",
+      "max_iter": 1000,
+      "random_state": 42,
+      "tol": 0.0001
+    },
+    "notebook_path": "notebooks/ml/romailika/time_logreg.ipynb",
+    "source_artifacts": [
+      {
+        "path": "notebooks/ml/romailika/time_logreg.ipynb",
+        "sha256": "446c29e2556e5bcaa187226a81eb4567db6df987a928cfc52b0e67640e7cee00"
+      },
+      {
+        "path": "util/hdfs1_romailika.py",
+        "sha256": "8a3c8615dc8cf3d48da27c83d51b0380afa9ae5350ca53abae50545488e242db"
+      },
+      {
+        "path": "util/hdfs1_pipeline.py",
+        "sha256": "7391741f62e342e4f6928fbe58e44c817c18a508b7a41a39c9c74508d56f76ec"
+      }
+    ]
+  }
+]

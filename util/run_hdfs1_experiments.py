@@ -7,7 +7,7 @@ import nbformat
 from nbclient import NotebookClient
 
 NOTEBOOKS = ["02_features.ipynb", "03_baselines.ipynb",
-             "04_trees.ipynb", "05_evaluation.ipynb", "00_overview.ipynb"]
+             "04_trees.ipynb", "05_evaluation.ipynb", "06_isolation_forest.ipynb", "00_overview.ipynb"]
 ALIASES = {f"hdfs1_{name}": name for name in NOTEBOOKS if not name.startswith("00")}
 
 
@@ -16,7 +16,7 @@ class ProgressClient(NotebookClient):
         if msg.get("msg_type") == "stream":
             value = msg["content"].get("text", "")
             if value.startswith(("Fit:", "Parse:", "Drain fitted:", "Searching", "Done:",
-                                 "Learning curve:", "Reusing", "Saved pipeline:")):
+                                 "Learning curve:", "Reusing", "Saved pipeline:", "Isolation Forest")):
                 print(value, end="", flush=True)
         return super().process_message(msg, cell, cell_index)
 
@@ -42,7 +42,7 @@ def main(names=None):
         finally:
             nbformat.write(notebook, path)
         print(f"Saved {name}", flush=True)
-        if name == "05_evaluation.ipynb":
+        if name in {"05_evaluation.ipynb", "06_isolation_forest.ipynb"}:
             subprocess.run([sys.executable, "-m", "util.ml_metrics"], cwd=root, check=True)
 
 
