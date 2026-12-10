@@ -388,7 +388,7 @@ def render_results(records, path):
              "", "Протоколы приведены отдельно. `н/д`: значение не опубликовано.", ""]
     for (protocol, scope, beta), rows in sorted(groups.items()):
         lines += [f"## {protocol}", "", f"Оценка: `{scope}`, beta={beta:g}.", ""]
-        if protocol == ACTIVE_TEST_PROTOCOL:
+        if any(row.get("test_reused") for row in rows):
             lines += ["Повторная оценка на ранее использованном test.", ""]
         if protocol.startswith("degorov42"):
             lines += ["Опубликованные оценки. [Источник и протокол](../../docs/ml/reference_degorov42.md).", ""]
@@ -417,12 +417,14 @@ def render_methods(records, path):
              "| Drain | Количество каждого шаблона Drain в блоке (counts) |",
              "| Drain + биграммы | Количества шаблонов и соседних пар (counts_bigrams) |",
              "| BM25 по Drain | Взвешивает шаблоны по редкости, длине истории и насыщению повторов (bm25) |", "",
-             "Модели: majority, логрег с L2, дерево решений, LightGBM.", "",
+             "Модели: majority, логрег с L2, дерево решений, LightGBM, Isolation Forest.", "",
              "## Изменение F₂ относительно Drain", "",
              "Параметры и порог подобраны отдельно для каждой комбинации. Δ включает эффект настройки.", "",
              "| Модель | Drain | Drain + биграммы | ΔF₂ | BM25 по Drain | ΔF₂ |",
              "|---|---:|---:|---:|---:|---:|"]
-    for model in ("logreg", "tree", "lightgbm"):
+    for model in ("logreg", "tree", "lightgbm", "isolation_forest"):
+        if model == "isolation_forest" and not any(r["model"] == model for r in active):
+            continue
         baseline = indexed.get((model, "counts"))
         bigrams = indexed.get((model, "counts_bigrams"))
         bm25 = indexed.get((model, "bm25"))
@@ -438,6 +440,10 @@ def render_methods(records, path):
               "Один holdout. Test использовался ранее. CV коллеги приведена [отдельно](reference_degorov42.md).",
               "Ранее измерено: у 91 958 из 92 010 validation-блоков counts-вектор встречался в fit. Перенос на новые паттерны не проверен.", "",
               "[Все метрики](../../reports/ml/RESULTS.md) · [Формат записей](METRICS.md)."]
+    if any(r["model"] == "isolation_forest" for r in active):
+        lines += ["", "Isolation Forest обучается без меток на всех fit-блоках. Параметры выбираются по F₂ при пороге 0.5, затем порог настраивается на validation. "
+                  "Для test используется зафиксированный inner-fit лес без переобучения; результат записан отдельным протоколом. "
+                  "Оценка аномальности не является вероятностью; Brier не рассчитывается."]
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
@@ -450,10 +456,10 @@ def render_research_summaries(records, root):
               and r["stage"] == "validation" and r.get("status") == "current"]
     reference = [r for r in records if r["author"] == "degorov42" and r["stage"] == "reference"]
     model_names = {"majority": "Всегда Normal", "logreg": "Логрег", "tree": "Дерево решений",
-                   "lightgbm": "LightGBM"}
+                   "lightgbm": "LightGBM", "isolation_forest": "Isolation Forest"}
     feature_names = {"none": "Без признаков", "counts": "Drain",
                      "counts_bigrams": "Drain + биграммы", "bm25": "BM25 по Drain"}
-    model_order = {"logreg": 0, "tree": 1, "lightgbm": 2, "majority": 3}
+    model_order = {"logreg": 0, "tree": 1, "lightgbm": 2, "isolation_forest": 3, "majority": 4}
     feature_order = {"counts": 0, "bm25": 1, "counts_bigrams": 2, "none": 3}
 
     def rank(row):
@@ -501,6 +507,8 @@ def render_research_summaries(records, root):
         conclusion += [f"F₂ на test: {_fmt(test['fbeta'])}. Test использовался ранее; оценка исследовательская."]
 
     own_intro = "Одинаковая validation для всех комбинаций. Параметры и порог подобраны по F₂."
+    if any(r["model"] == "isolation_forest" for r in active):
+        own_intro += " Isolation Forest обучен без меток; параметры и порог выбраны по размеченной validation."
     feature_note = ("Drain: количества шаблонов в блоке. Drain + биграммы: дополнительно количества соседних пар. "
                     "BM25 по Drain: взвешенные количества шаблонов.")
     reference_intro = ("Логрег на словах сообщений. 5-fold CV: для grid указаны среднее ± std, "
@@ -518,7 +526,8 @@ def render_research_summaries(records, root):
     save("notebooks/ml/wtislve/README.md", ["# wtislve: HDFS_v1", "", own_intro, "", feature_note, "",
         *own_table, "", *conclusion, "",
         "[Подготовка](01_data_preparation.ipynb) · [Признаки](02_features.ipynb) · "
-        "[Бейзлайны](03_baselines.ipynb) · [Деревья](04_trees.ipynb) · [Оценка](05_evaluation.ipynb)."])
+        "[Бейзлайны](03_baselines.ipynb) · [Деревья](04_trees.ipynb) · [Оценка](05_evaluation.ipynb) · "
+        "[Isolation Forest](06_isolation_forest.ipynb)."])
     save("notebooks/README.md", ["# Исследования", "",
         "[EDA](eda/README.md): структура и качество исходных данных.", "",
         "[ML](ml/README.md): методы и F₂ по каждому автору. Цель: выбрать наиболее эффективный подход для HDFS_v1.", "",
@@ -532,6 +541,9 @@ def update_registry(root, imports=(), source_commit=None):
     reference = root / "reports/ml/reference_degorov42.json"
     if reference.exists():
         incoming.extend(import_records(reference, root))
+    isolation = root / "reports/ml/isolation_forest.json"
+    if isolation.exists():
+        incoming.extend(import_records(isolation, root))
     incoming.extend(collect_local(root, source_commit=source_commit))
     for path in imports:
         incoming.extend(import_records(path, root))
