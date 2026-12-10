@@ -13,6 +13,8 @@ python -m util.ml_metrics --import reports/ml/new_author_results.json
 
 Сводные README и таблицы формируются из журнала этой же командой. Новые результаты добавляются в JSON/JSONL, а не правятся вручную в таблицах.
 
+Общие выводы в `notebooks/ml/README.md` редактируются между маркерами `team-notes:start` и `team-notes:end`. При обновлении таблиц этот текст сохраняется.
+
 ## Формат
 
 ```json

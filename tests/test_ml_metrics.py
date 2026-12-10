@@ -46,7 +46,7 @@ class MetricsRegistryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             render_research_summaries([validate_record(r) for r in rows], directory)
             text = (Path(directory) / "notebooks/ml/README.md").read_text(encoding="utf-8")
-            self.assertIn("Текущий выбор: **LightGBM + BM25 по Drain**", text)
+            self.assertIn("**LightGBM + BM25 по Drain: F₂ на test: 0.400000", text)
             self.assertIn("F₂ на validation: 0.920000", text)
             self.assertIn("F₂ на test: 0.400000", text)
             self.assertNotIn("F₂ на test: 0.990000", text)
@@ -55,6 +55,28 @@ class MetricsRegistryTests(unittest.TestCase):
             self.assertTrue((Path(directory) / "notebooks/README.md").is_file())
             self.assertTrue((Path(directory) / "notebooks/ml/degorov42/README.md").is_file())
             self.assertTrue((Path(directory) / "notebooks/ml/wtislve/README.md").is_file())
+
+    def test_team_summary_keeps_editorial_notes_and_labels_colleague_scores_as_validation(self):
+        rows = [sample_record(run_id="time", author="RoMaIlIka", model="logreg",
+                             feature_set="words_time", protocol_id="romailika_word_holdout_v1",
+                             status="current", fbeta=.93),
+                sample_record(run_id="svm", author="dmakger", model="linear_svm",
+                              feature_set="words", protocol_id="rom_dem_word_holdout_v1",
+                              status="current", fbeta=.94)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "notebooks/ml/README.md"
+            path.parent.mkdir(parents=True)
+            path.write_text("<!-- team-notes:start -->\nHuman conclusion.\n<!-- team-notes:end -->", encoding="utf-8")
+            for _ in range(2):
+                render_research_summaries([validate_record(r) for r in rows], directory)
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("Human conclusion."), 1)
+            self.assertIn("## RoMaIlIka", text)
+            self.assertIn("## dmakger", text)
+            self.assertEqual(text.count("Test-оценка не опубликована."), 2)
+            self.assertIn("0.930000", text)
+            self.assertIn("0.940000", text)
+            self.assertNotIn("F₂ на test: 0.940000", text)
 
     def test_refresh_preserves_commit_only_for_identical_hashed_artifacts(self):
         known = validate_record(sample_record(source_commit="b" * 40))
