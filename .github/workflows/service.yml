@@ -1,0 +1,15 @@
+name: Service checks
+on: [push, pull_request]
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements-service-dev.txt
+      - run: python -m ruff check service migrations tests/service
+      - run: python -m mypy
+      - run: python -m pytest tests/service -q

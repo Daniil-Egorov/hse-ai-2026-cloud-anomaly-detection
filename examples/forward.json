@@ -1,0 +1,38 @@
+{
+  "blocks": [
+    {
+      "block_id": "blk_7503483334202473044",
+      "logs": [
+        "081109 203520 142 INFO dfs.DataNode$DataXceiver: Receiving block blk_7503483334202473044 src: /10.251.215.16:55695 dest: /10.251.215.16:50010",
+        "081109 203520 145 INFO dfs.DataNode$DataXceiver: Receiving block blk_7503483334202473044 src: /10.250.19.102:34232 dest: /10.250.19.102:50010",
+        "081109 203520 26 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /mnt/hadoop/mapred/system/job_200811092030_0001/job.split. blk_7503483334202473044",
+        "081109 203521 144 INFO dfs.DataNode$DataXceiver: Receiving block blk_7503483334202473044 src: /10.251.71.16:51590 dest: /10.251.71.16:50010",
+        "081109 203521 145 INFO dfs.DataNode$PacketResponder: PacketResponder 1 for block blk_7503483334202473044 terminating",
+        "081109 203521 145 INFO dfs.DataNode$PacketResponder: Received block blk_7503483334202473044 of size 233217 from /10.251.215.16",
+        "081109 203521 146 INFO dfs.DataNode$PacketResponder: PacketResponder 0 for block blk_7503483334202473044 terminating",
+        "081109 203521 146 INFO dfs.DataNode$PacketResponder: Received block blk_7503483334202473044 of size 233217 from /10.251.71.16",
+        "081109 203521 148 INFO dfs.DataNode$PacketResponder: PacketResponder 2 for block blk_7503483334202473044 terminating",
+        "081109 203521 148 INFO dfs.DataNode$PacketResponder: Received block blk_7503483334202473044 of size 233217 from /10.250.19.102",
+        "081109 203521 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.106.10:50010 is added to blk_7503483334202473044 size 233217",
+        "081109 203521 33 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.215.16:50010 is added to blk_7503483334202473044 size 233217",
+        "081109 203521 35 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.71.16:50010 is added to blk_7503483334202473044 size 233217",
+        "081109 203525 150 INFO dfs.DataNode$DataXceiver: 10.251.215.16:50010 Served block blk_7503483334202473044 to /10.250.19.102",
+        "081109 204003 13 INFO dfs.DataBlockScanner: Verification succeeded for blk_7503483334202473044",
+        "081109 204725 13 INFO dfs.DataBlockScanner: Verification succeeded for blk_7503483334202473044",
+        "081109 213809 32 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_7503483334202473044 is added to invalidSet of 10.251.106.10:50010",
+        "081109 213809 32 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_7503483334202473044 is added to invalidSet of 10.251.215.16:50010",
+        "081109 213809 32 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_7503483334202473044 is added to invalidSet of 10.251.71.16:50010",
+        "081109 213840 19 INFO dfs.FSDataset: Deleting block blk_7503483334202473044 file /mnt/hadoop/dfs/data/current/blk_7503483334202473044",
+        "081109 213840 19 INFO dfs.FSDataset: Deleting block blk_7503483334202473044 file /mnt/hadoop/dfs/data/current/blk_7503483334202473044",
+        "081109 213842 19 INFO dfs.FSDataset: Deleting block blk_7503483334202473044 file /mnt/hadoop/dfs/data/current/blk_7503483334202473044"
+      ]
+    },
+    {
+      "block_id": "blk_4230609434284949069",
+      "logs": [
+        "081109 205630 29 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/rand/_temporary/_task_200811092030_0001_m_000733_0/part-00733. blk_4230609434284949069",
+        "081109 205631 951 INFO dfs.DataNode$DataXceiver: Receiving block blk_4230609434284949069 src: /10.251.202.134:33992 dest: /10.251.202.134:50010"
+      ]
+    }
+  ]
+}

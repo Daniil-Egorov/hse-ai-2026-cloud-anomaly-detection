@@ -1,0 +1,32 @@
+{
+  "version": "hdfs1-lightgbm-bm25-v1",
+  "model": "LightGBM + BM25 по Drain",
+  "sha256": "3f29fec22a0524b277a073bf65b4b2a3429217786b28e20c9a4d6151654e92fd",
+  "threshold": 0.544774653644796,
+  "test_metrics": {
+    "model": "lightgbm",
+    "feature_set": "bm25",
+    "train_blocks": 460048,
+    "test_blocks": 115013,
+    "n_features": 47,
+    "fit_seconds": 2.8491956000216305,
+    "test_reused": true,
+    "confirmatory": false,
+    "average_precision": 0.9999804257344699,
+    "beta": 2.0,
+    "fbeta": 0.9989906186913668,
+    "pr_auc_trapezoid": 0.9999818171313776,
+    "roc_auc": 0.9999994521573246,
+    "precision": 0.9985163204747775,
+    "recall": 0.9991092636579573,
+    "f1": 0.9988127040664886,
+    "mcc": 0.9987769225954731,
+    "balanced_accuracy": 0.9995322394244822,
+    "brier": 5.5533764841945954e-05,
+    "threshold": 0.544774653644796,
+    "tn": 111640,
+    "fp": 5,
+    "fn": 3,
+    "tp": 3365
+  }
+}

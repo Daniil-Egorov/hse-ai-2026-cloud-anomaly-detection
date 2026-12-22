@@ -1,0 +1,7 @@
+{
+  "blocks": 199,
+  "maximum_absolute_score_error": 0.0,
+  "reference": "saved outer test predictions",
+  "parser_scope": "original outer train only",
+  "model_sha256": "3f29fec22a0524b277a073bf65b4b2a3429217786b28e20c9a4d6151654e92fd"
+}
