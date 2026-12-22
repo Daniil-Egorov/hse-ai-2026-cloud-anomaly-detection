@@ -223,4 +223,4 @@ Isolation Forest + Drain: F₂ на test = 0.830948. Использован за
 
 Запуск: скопировать `.env.example` в `.env`, задать секреты и выполнить `docker compose up --build -d`. Swagger: http://localhost:8000/docs. Датасет для запуска не требуется.
 
-[Инструкция, маршруты и проверки](docs/service.md).
+[Инструкция, маршруты и проверки](docs/service.md) · [Команда и описание PR](docs/service-pr.md).
