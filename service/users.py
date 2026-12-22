@@ -16,8 +16,8 @@ def main() -> None:
     if not 1 <= len(args.username) <= 100:
         parser.error("Username must contain 1..100 characters")
     password = getpass("Password: ")
-    if len(password) < 12 or password != getpass("Confirm password: "):
-        parser.error("Passwords must match and contain at least 12 characters")
+    if not 12 <= len(password) <= 256 or password != getpass("Confirm password: "):
+        parser.error("Passwords must match and contain 12..256 characters")
     engine = create_engine(Settings().database_url)
     with Session(engine) as db:
         if find_user(db, args.username) is not None:

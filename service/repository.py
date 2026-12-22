@@ -1,5 +1,6 @@
 """Database operations; routes only translate HTTP requests and responses."""
 
+import time
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 from .db import Experiment, Prediction, RequestLog, User
@@ -10,9 +11,10 @@ def ready(db: Session) -> None:
     db.execute(select(User.id).limit(1))
 
 
-def save_predictions(db: Session, records: list[Prediction]) -> None:
+def save_predictions(db: Session, records: list[Prediction], started_at: float) -> None:
     db.add_all(records)
     db.flush()
+    db.add(RequestLog(user_id=records[0].user_id, seconds=time.perf_counter() - started_at, blocks=len(records)))
     db.commit()
 
 
@@ -63,9 +65,9 @@ def experiment(db: Session, key: str) -> Experiment | None:
     return db.get(Experiment, key)
 
 
-def comparison(db: Session, protocol: str, stage: str) -> list[Experiment]:
+def comparison(db: Session, protocol: str, stage: str, scope: str) -> list[Experiment]:
     return [
         row
         for row in db.scalars(select(Experiment).where(Experiment.stage == stage))
-        if row.payload["protocol_id"] == protocol
+        if row.payload["protocol_id"] == protocol and row.payload["evaluation_scope"] == scope
     ]

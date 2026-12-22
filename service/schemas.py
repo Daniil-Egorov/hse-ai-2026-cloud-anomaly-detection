@@ -15,7 +15,7 @@ class Token(BaseModel):
 
 class Block(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    block_id: str = Field(pattern=r"^blk_-?\d+$")
+    block_id: str = Field(pattern=r"^blk_-?[0-9]+$", max_length=100)
     logs: list[Annotated[str, Field(min_length=1, max_length=8192)]] = Field(min_length=1, max_length=1000)
 
 

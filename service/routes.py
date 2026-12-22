@@ -82,10 +82,8 @@ def forward(
         )
         for block, score, count in zip(body.blocks, scores, unknown, strict=True)
     ]
-    repository.save_predictions(db, records)
+    repository.save_predictions(db, records, request.state.started_at)
     output = [PredictionOut.model_validate(row) for row in records]
-    request.state.forward_user_id = user.id
-    request.state.forward_blocks = len(records)
     return output
 
 
@@ -159,9 +157,13 @@ def experiment_metrics(
 
 @router.get("/models/compare", response_model=list[ExperimentOut])
 def compare(
-    protocol_id: str, stage: str, user: User = Depends(current_user), db: Session = Depends(session)
+    protocol_id: str,
+    stage: str,
+    evaluation_scope: str,
+    user: User = Depends(current_user),
+    db: Session = Depends(session),
 ) -> list[ExperimentOut]:
-    rows = repository.comparison(db, protocol_id, stage)
+    rows = repository.comparison(db, protocol_id, stage, evaluation_scope)
     return sorted(
         [experiment_out(row) for row in rows if row.payload["protocol_id"] == protocol_id],
         key=lambda row: row.fbeta,

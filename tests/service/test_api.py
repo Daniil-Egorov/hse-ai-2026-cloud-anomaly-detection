@@ -102,9 +102,44 @@ def test_research_registry_and_comparison(client):
     assert client.get("/models", headers=headers).json()[0]["test_f2"] > 0.99
     assert client.get("/experiments", headers=headers).json()["total"] == 34
     results = client.get(
-        "/models/compare", params={"stage": "test", "protocol_id": "wtislve_outer_test_f2_v1"}, headers=headers
+        "/models/compare",
+        params={"stage": "test", "protocol_id": "wtislve_outer_test_f2_v1", "evaluation_scope": "outer_test"},
+        headers=headers,
     ).json()
     assert len(results) == 1 and results[0]["stage"] == "test"
     assert client.get("/experiments/not-found/metrics", headers=headers).status_code == 404
     key = results[0]["id"]
     assert client.get(f"/experiments/{key}/metrics", headers=headers).json()["fbeta"] == results[0]["fbeta"]
+
+
+def test_scope_separation_and_block_id_limit(client):
+    headers = auth(client)
+    params = {"stage": "reference", "protocol_id": "degorov42_5fold_cv_v1"}
+    assert client.get("/models/compare", params=params, headers=headers).status_code == 422
+    for scope, count in [("cv_mean", 1), ("oof_pooled", 4)]:
+        rows = client.get("/models/compare", params={**params, "evaluation_scope": scope}, headers=headers).json()
+        assert len(rows) == count
+        assert all(row["evaluation_scope"] == scope for row in rows)
+    body = {"blocks": [{"block_id": "blk_" + "1" * 101, "logs": ["unused"]}]}
+    assert client.post("/forward", json=body, headers=headers).status_code == 422
+
+
+def test_statistics_failure_rolls_back_predictions(client):
+    from sqlalchemy import event
+    from sqlalchemy.exc import SQLAlchemyError
+    from service.db import RequestLog
+
+    headers = auth(client)
+
+    def fail_insert(*args):
+        raise SQLAlchemyError("Simulated statistics persistence failure")
+
+    event.listen(RequestLog, "before_insert", fail_insert)
+    try:
+        response = client.post("/forward", json=json.loads(Path("examples/forward.json").read_text()), headers=headers)
+        assert response.status_code == 503
+        assert response.json() == {"detail": "Database operation failed"}
+    finally:
+        event.remove(RequestLog, "before_insert", fail_insert)
+    assert client.get("/history", headers=headers).json()["total"] == 0
+    assert client.get("/stats", headers=headers).json()["requests"] == 0
