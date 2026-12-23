@@ -13,3 +13,10 @@ data/
 *.csv
 *.png
 *.pdf
+
+# Service local configuration
+.env
+*.db
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

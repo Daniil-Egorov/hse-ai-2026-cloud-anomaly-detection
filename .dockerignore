@@ -1,0 +1,16 @@
+*
+!service/
+!service/**
+!migrations/
+!migrations/**
+!alembic.ini
+!requirements-service.txt
+!artifacts/
+!artifacts/hdfs1-v1/
+!artifacts/hdfs1-v1/**
+!reports/
+!reports/ml/
+!reports/ml/metrics.jsonl
+
+**/__pycache__
+**/*.pyc

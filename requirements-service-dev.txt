@@ -1,0 +1,5 @@
+-r requirements-service.txt
+pytest==8.4.2
+httpx==0.28.1
+ruff==0.14.10
+mypy==1.19.1
